@@ -1,0 +1,16 @@
+.ask{width:min(360px,90vw);border:none;padding:22px;border-radius:24px;background:light-dark(#fff,#1b2925);color:light-dark(#182e26,#f0faf5);font:15px/1.6 system-ui}
+.ask::backdrop{background:#071d1977;backdrop-filter:blur(4px)}
+.ask h3{margin:0;font-size:19px}
+.ask p{white-space:pre-line;overflow-wrap:anywhere}
+.ask footer{display:flex;gap:10px}
+.ask button{cursor:pointer;flex:1;border:0;padding:14px;border-radius:14px;font:inherit;color:inherit;background:#76948722}
+.ask button:last-child{background:#14694e;color:white}
+#yz-demo .month-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#yz-demo .month-grid button{display:block;margin:0;text-align:center;min-height:48px}
+#yz-demo .month-grid button:disabled{opacity:.35}
+#yz-demo .danger{color:light-dark(#ab4332,#ffa499);padding:14px;text-align:center}
+#yz-demo button.block.banner{text-align:center}
+#yz-demo #yz-default{width:auto;min-width:110px}
+#yz-demo #yz-date{box-sizing:border-box;min-width:0;width:100%}
+#yz-demo .notice:not(:empty){max-width:90%;white-space:normal}
+@media(max-width:820px){body .showroom #yz-demo{height:100dvh;min-height:0}}

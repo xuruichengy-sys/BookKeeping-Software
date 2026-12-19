@@ -1,5 +1,6 @@
 // Offline fallback. Keep a draft across turns and discard it on cancel or mode change.
 function localDialogue(){
+  const dates=typeof Book==='undefined'?require('./book'):Book
   let draft
   const aliases={food:/晚餐|早饭|午餐|午饭|晚饭|早餐|奶茶|咖啡|吃饭|外卖|火锅/,transit:/地铁|打车|滴滴|公交|出租车/,shopping:/买衣服|买鞋/,salary:/薪水|发薪/,part:/稿费|接单/,med:/看病|挂号|买药/}
   const numeral=s=>{
@@ -24,10 +25,10 @@ function localDialogue(){
     const alias=Object.entries(aliases).find(([,r])=>r.test(text))
     if(!category&&alias)category=ctx.aliases[alias[0]]
     const method=/微信/.test(text)?'wechat':/支付宝/.test(text)?'alipay':/现金/.test(text)?'cash':/银行卡/.test(text)?'bank':undefined
-    const date=/昨天/.test(text)?'2026-12-17':/今天/.test(text)?ctx.today:undefined
+    const date=/昨天/.test(text)?dates.shift(ctx.today,-1):/今天/.test(text)?ctx.today:undefined
     const amounts=text.match(/\d+(?:\.\d+)?/g)||[]
     if(/多少|查查|统计|剩下|还有多|结余|看看|还剩|情况|上个月呢/.test(text)){
-      const q={tool:'query',category:category||(/呢/.test(text)?draft?.category:undefined),direction:kind,month:/上个?月/.test(text)?'2026-11':undefined,date}
+      const q={tool:'query',category:category||(/呢/.test(text)?draft?.category:undefined),direction:kind,month:/上个?月/.test(text)?dates.monthShift(ctx.today.slice(0,7),-1):undefined,date}
       draft=q
       return q
     }

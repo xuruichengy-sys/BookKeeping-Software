@@ -58,7 +58,7 @@ async function main(){
     assert.equal(requests,2)
     await p.click('#exit')
     await click('tab:home')
-    assert.match(await p.locator('.yscreen').innerText(),/10,639.00/)
+    assert.equal(await p.locator('.hero [data-act="filter:income"] strong').innerText(),'39.00')
     await p.reload()
     await click('tab:mine')
     await click('assistant')
@@ -94,7 +94,14 @@ async function main(){
       return {}
     })
     await mobile.addInitScript(()=>{
-      window.LedgerDevice={post:async(id,route,body)=>{
+      window.LedgerDevice={
+        readBook(){return localStorage.mockBook||''},
+        writeBook(expected,raw){
+          if(expected!==JSON.parse(this.readBook()||'{"rev":0}').rev)return 2
+          localStorage.mockBook=raw
+          return 1
+        },
+        post:async(id,route,body)=>{
         const result=await window.fixtureRequest(route,JSON.parse(body))
         window.ledgerResult(id,200,result)
       },abort(){}}

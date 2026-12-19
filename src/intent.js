@@ -38,7 +38,7 @@ function userIntent(){
       const kind=a.direction||ctx.categories.find(([,n])=>n===a.category)?.[0]
       if(/收入|到账|收了|赚了/.test(text)&&kind!=='income'||/支出|花了|买了|付了|支付了|消费/.test(text)&&kind!=='expense')
         return '收支方向不一致，请说明收入或支出。'
-      const date=/昨天/.test(text)?'2026-12-17':ctx.today
+      const date=/昨天/.test(text)?(typeof Book==='undefined'?require('./book'):Book).shift(ctx.today,-1):ctx.today
       if((a.date||ctx.today)!==date||/前天|上周|上个?月|去年/.test(text))return '日期不明确，请按今天或昨天的单笔收支说明。'
     }
     if(a.category && !text.includes(a.category) && (a.tool!=='add'||ref.category&&a.category!==ref.category))

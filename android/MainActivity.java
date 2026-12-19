@@ -18,6 +18,8 @@ public final class MainActivity extends Activity {
     static final String APP="https://appassets.androidplatform.net/index.html";
     private WebView web;
     private DeviceVault vault;
+    private BookFile book;
+    private String exporting;
     private ValueCallback<Uri[]> picker;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private volatile String active="";
@@ -28,7 +30,7 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        vault=new DeviceVault(this);
+        vault=new DeviceVault(this);book=new BookFile(this);
         web=new WebView(this);
         web.setImportantForAutofill(WebView.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings settings=web.getSettings();
@@ -57,7 +59,7 @@ public final class MainActivity extends Activity {
                 if(picker!=null)return false;
                 picker=callback;
                 try{
-                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),42);
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(java.util.Arrays.asList(params.getAcceptTypes()).contains("application/json")?"application/json":"image/*").addCategory(Intent.CATEGORY_OPENABLE),42);
                 }catch(Exception ex){picker=null;callback.onReceiveValue(null);}
                 return true;
             }
@@ -68,6 +70,23 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code,int result,Intent intent){
         super.onActivityResult(code,result,intent);
+        if(code==43&&exporting!=null){
+            String snapshot=exporting;
+            exporting=null;
+            Uri uri=result==RESULT_OK&&intent!=null?intent.getData():null;
+            if(uri!=null&&"content".equals(uri.getScheme()))worker.execute(()->{
+                boolean ok=false;
+                try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                    out.write(snapshot.getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                    ok=true;
+                }catch(Exception failure){ok=false;}
+                boolean done=ok;
+                runOnUiThread(()->{
+                    if(!isDestroyed())web.evaluateJavascript(done?"window.bookNotice('已导出完整账本')":"window.bookNotice('导出失败，请勿使用残留文件')",null);
+                });
+            });
+        }
         if(code==42&&picker!=null){
             Uri uri=result==RESULT_OK&&intent!=null?intent.getData():null;
             picker.onReceiveValue(uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);
@@ -159,6 +178,20 @@ public final class MainActivity extends Activity {
         respond(id,200,result);
     }
     public final class Bridge {
+        @JavascriptInterface public String readBook(){return book.read();}
+        @JavascriptInterface public int writeBook(long expected,String raw){return book.save(expected,raw);}
+        @JavascriptInterface public void exportBook(String name,String json){
+            if(!foreground||!name.matches("yiyezhang-[0-9-]+[.]json"))return;
+            runOnUiThread(()->{
+                if(exporting!=null||!foreground)return;
+                exporting=json;
+                try{
+                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .setType("application/json").addCategory(Intent.CATEGORY_OPENABLE)
+                        .putExtra(Intent.EXTRA_TITLE,name),43);
+                }catch(Exception error){exporting=null;web.evaluateJavascript("window.bookNotice('无法启动系统文件管理器')",null);}
+            });
+        }
         @JavascriptInterface public void abort(String id){
             HttpsURLConnection conn=current;
             if(id.equals(active)&&conn!=null){active="";new Thread(conn::disconnect).start();}

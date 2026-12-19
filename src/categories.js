@@ -1,5 +1,5 @@
-// Only category preferences persist. Validate browser storage as untrusted input.
-function categoryManager(seed, read, redraw) {
+// Import valid legacy preferences on first launch; subsequent edits use the ledger transaction.
+function categoryManager(seed, read, commit, redraw) {
   const key='yiyezhang.categories.v2'
   const kinds=['income','expense']
   const valid=name=>typeof name==='string' && /^[\p{L}\p{N} ·_+-]{1,12}$/u.test(name) && !!name.trim()
@@ -11,14 +11,8 @@ function categoryManager(seed, read, redraw) {
   document.body.append(dialog)
   const input=dialog.querySelector('input'),error=dialog.querySelector('p')
   dialog.querySelector('button').onclick=()=>dialog.close()
-  function persist(){
-    try{
-      localStorage.setItem(key,JSON.stringify(read().categories.map(({id,kind,name,active})=>({id,kind,name,active}))))
-      return true
-    }catch{return false}
-  }
   function custom(kind,id,name){
-    return {id,kind,name,icon:kind==='expense'?'bag':'work',color:kind==='expense'?'#AB622B':'#227661',active:true,position:read().categories.length+1}
+    return {id,kind,name,icon:kind==='expense'?'bag':'work',color:kind==='expense'?'#AB622B':'#227661',active:true,position:Math.max(0,...read().categories.filter(c=>c.kind===kind).map(c=>c.position))+1}
   }
   function restore(){
     try{
@@ -37,7 +31,7 @@ function categoryManager(seed, read, redraw) {
     }catch{}
   }
   function edit(kind,id){
-    const list=read().categories
+    const base=read(),next=structuredClone(base),list=next.categories
     const target=list.find(c=>c.id===id)
     if(!kinds.includes(kind))return
     error.textContent=''
@@ -51,18 +45,21 @@ function categoryManager(seed, read, redraw) {
       const row=target||custom(kind,'custom'+crypto.randomUUID().replaceAll('-',''),name)
       if(!target)list.push(row)
       row.name=name
+      if(read()!==base)return error.textContent='账本已更新，请重新选择'
+      try{commit(next)}catch(e){error.textContent=e.message;return}
       dialog.close()
-      redraw(persist(),!target?row:null)
+      redraw(true,!target?row:null)
     }
     dialog.showModal()
     input.focus()
   }
   function toggle(id){
-    const list=read().categories, c=list.find(x=>x.id===id)
+    const next=structuredClone(read()),list=next.categories, c=list.find(x=>x.id===id)
     if(!c)return
     if(c.active&&!list.some(x=>x!==c&&x.kind===c.kind&&x.active))return redraw(null)
     c.active=!c.active
-    redraw(persist())
+    try{commit(next)}catch{return redraw(false)}
+    redraw(true)
   }
   return {restore,edit,toggle}
 }
