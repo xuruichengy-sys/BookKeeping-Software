@@ -25,3 +25,10 @@
 #assistant section{min-height:80px}
 #assistant form button{padding:9px}
 #assistant .bubble{white-space:pre-wrap}
+#assistant #config label{display:flex;align-items:center;gap:7px;white-space:normal;margin-top:9px;font-size:13px}
+#assistant #config #remember{margin:0;flex:0 0 18px;width:18px;height:18px;accent-color:#10634e}
+#assistant #connect{background:#10634e;color:white;float:right}
+#assistant #config p{margin:7px 0;line-height:1.45}
+#assistant #forget{color:#934633;background:#faeee9}
+#assistant #config{padding-bottom:3px;display:flow-root}
+#assistant #config[hidden]{display:none}

@@ -1,0 +1,24 @@
+# Local credentials and build products
+.env*
+*.local
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+*.kdbx
+*.log
+*.apk
+*.idsig
+*.aab
+*.der
+*.properties
+*.sqlite*
+*.db
+*.har
+credentials*
+secrets*
+api-key*
+.android-tools/
+.android-output/
+node_modules/

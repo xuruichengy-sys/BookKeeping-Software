@@ -13,7 +13,8 @@ const assert=require('node:assert/strict')
  for(const text of ['晚餐微信付了36.50','刚才那笔是26.50，用的支付宝']){
  await p.fill('[name=ask]',text)
  await p.click('form .primary')
- await p.getByText('确认保存',{exact:true}).click()
+ await p.locator('#assistant .review').nth(text.startsWith('晚餐')?0:1).waitFor()
+ assert.equal(await p.getByText('确认保存',{exact:true}).count(),0)
  }
  assert.match(await p.locator('#assistant section').innerText(),/26.50/)
  p.on('dialog',d=>d.accept())

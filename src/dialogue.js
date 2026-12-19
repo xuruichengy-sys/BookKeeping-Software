@@ -32,7 +32,7 @@ function localDialogue(){
       return q
     }
     if(amounts.length>1||/[-负]|美元|日元|上周|下周|明天|上个月/.test(text))return reply('暂时无法确定这笔的日期或金额，请逐笔说明日期和人民币金额。')
-    const tool=/预算/.test(text)?'budget':/刚刚|刚才|上笔|上次|那笔/.test(text)?'edit':'add'
+    const tool=/预算/.test(text)?'budget':/刚刚那笔|刚才那笔|上笔|上次|那笔/.test(text)?'edit':'add'
     const continuing=draft&&draft.tool!=='query'&&tool==='add'&&(!draft.amount||!draft.category||/改|其实|用的/.test(text))
     const a=continuing?{...draft}:{tool}
     if(category)a.category=category

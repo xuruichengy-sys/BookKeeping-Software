@@ -36,7 +36,7 @@ function broker(port=47831, request=fetch){
         return send(200,{id})
       }
       const s=sessions.get(body.id)
-      if(!s||Date.now()>=s.expires)return send(401)
+      if(!s||Date.now()>=s.expires)return send(410)
       if(req.url==='/close'){sessions.delete(body.id);return send(200)}
       if(req.url!=='/chat'||!Array.isArray(body.messages)||!Array.isArray(body.tools))return send(400)
       if(s.busy)return send(409)
@@ -51,7 +51,7 @@ function broker(port=47831, request=fetch){
           body:JSON.stringify({model:s.model,messages:body.messages,tools:body.tools,
             ...(s.provider==='deepseek'?{max_tokens:1500,thinking:{type:'disabled'}}:{max_completion_tokens:2400})})
         })
-        if(!response.ok)return send(response.status)
+        if(!response.ok)return send(response.status===410?502:response.status)
         const answer=(await response.json()).choices?.[0]
         if(!answer?.message||answer.finish_reason==='length')return send(502)
         if(!sessions.has(body.id)||Date.now()>=s.expires)return send(401)

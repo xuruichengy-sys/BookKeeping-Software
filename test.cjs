@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict')
 const agent=require('./src/ledger')
+global.userIntent=require('./src/intent')
 global.localDialogue=require('./src/dialogue')
 const conversation=require('./src/agent')
 const broker=require('./server.cjs')
@@ -51,6 +52,24 @@ async function run(){
   assert.ok(!(await chat.send('晚饭',false)).token)
   assert.ok((await chat.send('32元',false)).token)
   assert.equal((await chat.send('晚餐36.5先别记',false)).token,undefined)
+  const guard=userIntent()
+  const action={tool:'add',category:'餐饮',direction:'expense',amount:30}
+  const context=a.context()
+  for(const text of ['别记晚饭30','晚饭30算多吗？','明天晚餐30','晚餐31','晚饭30和交通18','餐饮预算改成30','晚饭30美元']){
+    assert(guard.check(guard.start(text,context),action,context),text)
+  }
+  assert.equal(guard.check(guard.start('晚饭30',context),action,context),'')
+  assert.equal(guard.check(guard.start('晚餐微信付了三十块',context),{...action,method:'wechat'},context),'')
+  assert.equal(guard.check(guard.start('本月餐饮预算改为900',context),{tool:'budget',category:'餐饮',amount:900},context),'')
+  assert(!(await chat.send('午餐28',false)).token)
+  assert((await chat.send('另记午餐28',false)).token)
+  const misleading=conversation(a,async()=>call('add',{...action,tool:undefined}))
+  assert(!(await misleading.send('帮我查账',true)).token)
+  assert(!(await misleading.send('晚餐8',true)).token)
+  assert(!(await misleading.send('',true,'data:image/png;base64,AA==')).token)
+  a.mode(true)
+  assert(!(await misleading.send('晚饭30',true)).token)
+  a.mode(false)
   const origin='http://127.0.0.1:47839'
   let seen=false
   const server=broker(47839,async(url,options)=>{
@@ -65,7 +84,7 @@ async function run(){
     assert.equal((await post('chat',{id,messages:[],tools:[]})).status,200)
     assert.ok(seen)
     await post('close',{id})
-    assert.equal((await post('chat',{id,messages:[],tools:[]})).status,401)
+    assert.equal((await post('chat',{id,messages:[],tools:[]})).status,410)
   }finally{server.close()}
   console.log('PASS ledger, agent, isolation, session broker')
 }
