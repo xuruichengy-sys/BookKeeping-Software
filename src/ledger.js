@@ -1,9 +1,12 @@
 // Sole authority for ledger changes. The inference layer never sees these closures.
-function ledgerAgent(read, write, calendar, clock = Date.now) {
+function ledgerAgent(read, write, calendar, clock = Date.now, recovery = null) {
   const nowDay=()=>typeof calendar==='function'?calendar():calendar
   const dates=typeof Book==='undefined'?require('./book'):Book
+  const reversal=typeof Reversal==='undefined'?require('./undo'):Reversal
   let pending, last, readonly=false
   const snapshot=()=>JSON.stringify(read())
+  if(reversal.valid(recovery,clock())&&reversal.reverse(read(),recovery,clock()))
+    last={after:snapshot(),journal:recovery}
   const message=text=>({message:text})
   const insights=typeof Insights==='undefined'?require('./insights'):Insights
   const methods=['none','wechat','alipay','bank','cash','other']
@@ -15,7 +18,7 @@ function ledgerAgent(read, write, calendar, clock = Date.now) {
   const fields={
     query:['category','direction','month','date','start','end','method','group'],
     add:['category','direction','amount','date','method','note'],
-    edit:['category','direction','amount','method','note'],
+    edit:['category','direction','amount','method','note','date'],
     budget:['category','amount']
   }
   function context(){
@@ -63,6 +66,7 @@ function ledgerAgent(read, write, calendar, clock = Date.now) {
         row={...dates.freshRow(data),kind:cat.kind,date:date||today,method:data.settings.defaultMethod,note:''}
         next.entries.push(row)
       }
+      if(date)row.date=date
       row.amountFen=amountFen
       if(cat)row.categoryId=cat.id
       if(method)row.method=method
@@ -73,24 +77,33 @@ function ledgerAgent(read, write, calendar, clock = Date.now) {
     const duplicate=row && data.entries.some(r=>r.id!==row.id&&r.date===row.date&&r.amountFen===amountFen&&r.kind===row.kind)
     const token=Symbol()
     const description={title,amount:amountFen/100,method:row?.method,date:row?.date||month}
-    pending={token,day:today,description,at:clock(),base:snapshot(),next,id:row?.id}
+    const display={title,date:description.date,method:row?.method,amountFen}
+    pending={token,day:today,description,display,at:clock(),base:snapshot(),next,id:row?.id}
     return {token,previous,title,before,amountFen,date:description.date,method:row?.method,duplicate}
   }
   function commit(token){
     const p=pending
     pending=null
     if(readonly||!p||p.day!==nowDay()||token!==p.token||clock()<p.at||clock()-p.at>=120000||snapshot()!==p.base)return false
-    write(p.next)
-    last={after:snapshot(),base:p.base,id:p.id,description:p.description,at:clock()}
+    const journal=reversal.prepare(read(),p.next,p.display,clock())
+    if(!journal)return false
+    write(p.next,journal)
+    last={after:snapshot(),journal,id:p.id,description:p.description}
     return true
+  }
+  function receipt(){
+    if(readonly||!last||!reversal.valid(last.journal,clock())||snapshot()!==last.after)return null
+    return structuredClone(last.journal.display)
   }
   function undo(){
     pending=null
-    if(readonly||!last||snapshot()!==last.after||clock()-last.at>=86400000)return false
-    write(JSON.parse(last.base))
+    if(!receipt())return false
+    const previous=reversal.reverse(read(),last.journal,clock())
+    if(!previous)return false
+    write(previous,null)
     last=null
     return true
   }
-  return {context,propose,commit,undo,cancel(){pending=null},mode(value){readonly=value;pending=null},close(){pending=last=null}}
+  return {context,propose,commit,undo,receipt,forget(){pending=last=null},cancel(){pending=null},mode(value){readonly=value;pending=null},close(){pending=null;if(last){last.id=null;last.description=null}}}
 }
 if(typeof module!=='undefined')module.exports=ledgerAgent

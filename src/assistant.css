@@ -1,34 +1,81 @@
-#assistant{width:min(420px,100vw);height:min(780px,100dvh);max-width:100%;max-height:100dvh;border:0;padding:0;margin:auto;border-radius:24px;background:#f3f6ef;color:#17392f;color-scheme:light;font:15px/1.6 system-ui}
+#assistant{
+ --surface:light-dark(#fff,#1e302a);--bg:light-dark(#f6f7f2,#14211e);--ink:light-dark(#162f27,#edf6f1);
+ --soft:light-dark(#e7f3eb,#26483c);--edge:light-dark(#e3ebe6,#344841);--muted:light-dark(#536e63,#adc2b9);
+ --green:light-dark(#135c4b,#a6edc2);--reverse:light-dark(white,#10362a);
+ color-scheme:light dark;font:15px/1.58 system-ui,"Microsoft YaHei",sans-serif;
+ width:min(440px,100vw);height:min(820px,100dvh);max-width:100%;max-height:100dvh;
+ border:0;border-radius:28px;padding:0;margin:auto;color:var(--ink);background:var(--bg);overflow:hidden
+}
 #assistant[open]{display:flex;flex-direction:column}
 #assistant::backdrop{background:#10292066;backdrop-filter:blur(6px)}
+#assistant :where(button,label,select){font:inherit;font-size:14px;cursor:pointer;border:0;border-radius:14px;color:var(--green);background:var(--soft);padding:9px 12px}
+#assistant button:disabled{opacity:.57;cursor:wait}
+#assistant button:active{filter:brightness(.92)}
+#assistant :focus-visible{outline:2px solid var(--green);outline-offset:-2px}
 #assistant header,#assistant form,#assistant .chips{display:flex;align-items:center;gap:8px;justify-content:space-between}
-#assistant header,#assistant footer{background:white;padding:14px}
-#assistant section{flex:1;overflow:auto;padding:16px}
-#assistant .bubble{background:white;white-space:pre-line;overflow-wrap:anywhere;border-radius:4px 19px 19px;padding:14px;width:fit-content;max-width:90%;margin-bottom:14px}
-#assistant .mine{margin-left:auto;background:#d4ecd8;border-radius:19px 4px 19px 19px}
-#assistant button,#assistant label,#assistant select{font:inherit;font-size:14px;cursor:pointer;border:0;color:#135e47;background:#edf6ef;border-radius:14px;padding:10px;white-space:nowrap}
-#assistant .primary{background:#10634e;color:white}
-#assistant .review{border:1px solid #9bc7b3;line-height:1.9;font-weight:600}
-#assistant .review button{margin:12px 6px 0 0}
-#assistant .review button:first-of-type{display:block}
-#assistant input{flex:1;min-width:0;border:none;background:#f5f6f4;border-radius:14px;font-size:16px;padding:12px}
-#assistant .chips{overflow:auto;margin-bottom:12px;scrollbar-width:thin}
-#assistant img{display:block;width:100%;max-height:240px;object-fit:contain}
-#assistant small{display:block;color:#557163;text-align:center;margin-top:10px}
-#yz-demo .add{touch-action:none;user-select:none;-webkit-touch-callout:none}
-@media(max-width:500px){#assistant{border-radius:0}}
-#assistant .provider{background:white;padding:0 14px 8px;max-height:44%;overflow:auto}
-#assistant #configure{width:100%;font-weight:600;padding:7px}
-#assistant #config{font-size:12px;color:#486452}
-#assistant #config select,#assistant #config input{display:block;width:100%;margin-top:7px;box-sizing:border-box}
-#assistant button:disabled{opacity:.45}
-#assistant section{min-height:80px}
-#assistant form button{padding:9px}
-#assistant .bubble{white-space:pre-wrap}
-#assistant #config label{display:flex;align-items:center;gap:7px;white-space:normal;margin-top:9px;font-size:13px}
+#assistant header,#assistant footer,.provider{background:var(--surface)}
+#assistant header{padding:10px 14px 8px}
+#assistant header strong{font-size:16px}
+#assistant #exit{background:transparent;font-size:16px;padding-left:0;min-width:74px;text-align:left}
+#assistant header select{font-size:13px;font-weight:600;padding:8px;border-radius:12px}
+#assistant header select:has(option:nth-child(2):checked){background:light-dark(#fff0cf,#4e4123);color:light-dark(#755600,#ffe7a7)}
+#assistant .provider{padding:0 14px 8px;border-bottom:1px solid var(--edge);overflow:auto;flex-shrink:0;max-height:64%}
+#assistant #configure{display:block;width:100%;font-size:13px;background:var(--bg);font-weight:550;padding:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#assistant #configure::before{content:"";display:inline-block;vertical-align:2px;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:6px}
+#assistant.connected #configure::before{background:#28a074}
+#assistant #configure::after{content:"  ›";margin-left:6px}
+#assistant #config{font-size:13px;color:var(--muted);padding:6px 0}
+#assistant #config select,#assistant #config input{display:block;width:100%;margin-top:8px}
+#assistant #config label{display:flex;align-items:center;gap:8px;white-space:normal;margin-top:9px;font-size:13px}
 #assistant #config #remember{margin:0;flex:0 0 18px;width:18px;height:18px;accent-color:#10634e}
-#assistant #connect{background:#10634e;color:white;float:right}
-#assistant #config p{margin:7px 0;line-height:1.45}
-#assistant #forget{color:#934633;background:#faeee9}
-#assistant #config{padding-bottom:3px;display:flow-root}
-#assistant #config[hidden]{display:none}
+#assistant #config p{margin:10px 0;line-height:1.55}
+#assistant #config button{padding:10px;margin:0 5px 4px 0;font-size:13px}
+#assistant #forget{color:light-dark(#994136,#ffb6aa);background:light-dark(#faeee9,#4c322c)}
+#assistant section{flex:1;overflow:auto;min-height:0;overscroll-behavior:contain;padding:18px 16px}
+#assistant .welcome{padding:clamp(8px,5dvh,52px) 4px 16px}
+#assistant .welcome svg{display:block;width:50px;height:50px}
+#assistant .welcome h2{font-size:25px;margin:18px 0 5px;letter-spacing:-.03em}
+#assistant .welcome p{margin:4px 0 22px;color:var(--muted);font-size:14px;line-height:1.8}
+#assistant .welcome button{display:flex;align-items:center;gap:10px;width:100%;margin:9px 0;padding:15px 12px;text-align:left;color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:18px}
+#assistant .welcome span{font-size:12px;color:var(--green);white-space:nowrap}
+#assistant .welcome b{font-weight:540}
+#assistant .welcome i{margin-left:auto;color:var(--muted);font-style:normal}
+#assistant .bubble{background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere;border-radius:5px 18px 18px;padding:12px 15px;width:fit-content;max-width:95%;margin-bottom:14px}
+#assistant .mine{margin-left:auto;background:var(--soft);border-radius:18px 5px 18px 18px}
+#assistant .review{font-variant-numeric:tabular-nums;border:1px solid var(--edge);line-height:1.9}
+#assistant .receipt{width:100%;padding:14px 16px;line-height:1.55}
+#assistant .receipt strong{color:var(--green);font-size:13px}
+#assistant .receipt p{font-weight:600;margin:9px 0 0}
+#assistant .receipt b{display:block;font-size:23px;letter-spacing:-.025em;margin:0 0 4px}
+#assistant .receipt span{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+#assistant .review button{display:block;margin-top:12px;font-weight:550}
+#assistant footer{padding:10px 14px max(9px,env(safe-area-inset-bottom));border-top:1px solid var(--edge)}
+#assistant .chips{overflow:auto;justify-content:flex-start;margin-bottom:9px;scrollbar-width:none}
+#assistant .chips button{white-space:nowrap;flex-shrink:0;background:transparent;border:1px solid var(--edge);font-size:13px;padding:7px 11px;border-radius:24px}
+#assistant form{gap:7px}
+#assistant .photo{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--green);background:var(--soft);padding:0}
+#assistant .photo svg{width:23px;height:23px}
+#assistant input{flex:1;min-width:0;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:14px;font-size:16px;padding:11px}
+#assistant form button{height:44px;flex:none;white-space:nowrap;font-weight:600}
+#assistant .thinking .primary{display:none}
+#assistant .primary,#assistant #connect{background:var(--green);color:var(--reverse)}
+#assistant img{display:block;width:100%;max-height:220px;object-fit:contain;margin:8px 0}
+#assistant small{display:block;color:var(--muted);text-align:center;margin-top:7px;font-size:11px}
+#yz-demo .add{touch-action:none;user-select:none;-webkit-touch-callout:none}
+@media(max-width:600px){#assistant{border-radius:0;width:100vw;height:100dvh}}
+@media(max-height:580px){
+ #assistant header{padding:3px 10px}
+ #assistant footer{padding:8px}
+ #assistant .chips,#assistant footer small:empty{display:none}
+ #assistant .provider.expanded{flex:1;max-height:none}
+ #assistant .provider.expanded~section,#assistant .provider.expanded~footer{display:none}
+ #assistant .welcome{padding-top:0}
+ #assistant .welcome svg{display:none}
+}
+@media(max-width:345px){#assistant .welcome button{gap:8px;padding:12px 9px;font-size:13px}#assistant header{gap:3px}#assistant #exit{min-width:52px}}
+#assistant .receipt.superseded{background:transparent;color:var(--muted)}
+#assistant .receipt.superseded b{font-size:17px;text-decoration:line-through}
+#assistant .receipt.superseded strong{color:var(--muted)}
+#assistant .recovered{max-width:100%;width:100%;font-size:13px}
+#assistant .recovered+.welcome{padding-top:3px}
+#assistant .recovered+.welcome svg{display:none}

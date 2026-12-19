@@ -308,9 +308,11 @@ function datesView(){
 }
 const monthName=()=>month.slice(0,4)+' 年 '+Number(month.slice(5))+' 月'
 const daysInPeriod=()=>+(month===today.slice(0,7)?today:Book.end(month)).slice(8)
-function commitBook(next,replace=false){
- const saved=store.put(next,today,replace)
+let engine
+function commitBook(next,replace=false,journal=null){
+ const saved=store.put(next,today,replace,journal)
  data=saved
+ if(!journal)engine?.forget()
 }
 function transact(fn){
  try{const next=structuredClone(data);fn(next);commitBook(next);return true}
@@ -778,8 +780,8 @@ try{
  nav.hidden=true
  return
 }
-const engine=ledgerAgent(()=>data,next=>commitBook(next),()=>today)
-mountAssistant({root,nav,engine,methods,yuan,refresh:()=>render(true)})
+engine=ledgerAgent(()=>data,(next,journal)=>commitBook(next,false,journal),()=>today,Date.now,store.receipt())
+mountAssistant({root,nav,engine,methods,yuan,logo,refresh:()=>render(true)})
 document.querySelectorAll('[data-guide]').forEach(el=>el.addEventListener('click',()=>tab(el.dataset.guide)))
 function rollDay(){
  const next=Book.today()

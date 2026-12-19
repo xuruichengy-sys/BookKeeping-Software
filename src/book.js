@@ -99,7 +99,7 @@ const Book = (()=>{
   }
   function storage(device,local){
     const key='yiyezhang.book.v1'
-    let revision=0
+    let revision=0,receipt=null
     function read(){
       const raw=device?device.readBook():local.getItem(key)
       if(raw==='!')throw Error('本机账本暂时无法读取')
@@ -110,13 +110,16 @@ const Book = (()=>{
     }
     function load(seed){
       const saved=read()
-      if(!saved)return empty(seed)
+      receipt=null
+      if(!saved){revision=0;return empty(seed)}
       revision=saved.rev
+      if(saved.undo?.rev===revision)receipt=saved.undo
       return validate(saved.book,'9999-12-31')
     }
-    function put(book,day=today(),replace=false){
+    function put(book,day=today(),replace=false,journal=null){
       validate(book,replace?day:'9999-12-31')
-      const next=revision+1,raw=JSON.stringify({rev:next,book})
+      const next=revision+1,undo=!replace&&journal?{...journal,rev:next}:undefined
+      const raw=JSON.stringify({rev:next,book,undo})
       const conflict='账本已有新版本，请重新打开后再试'
       const error='保存失败，请检查可用存储空间'
       if(device){
@@ -127,9 +130,10 @@ const Book = (()=>{
         try{local.setItem(key,raw)}catch{throw Error(error)}
       }
       revision=next
+      receipt=undo||null
       return book
     }
-    return {load,put,version:()=>revision}
+    return {load,put,version:()=>revision,receipt:()=>receipt}
   }
   return {today,shift,monthShift,end,date,amount,methods,validate,parseBackup,empty,freshRow,storage}
 })()

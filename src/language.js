@@ -43,18 +43,41 @@ const Language=(()=>{
    const invalid=hits.length>1||hits.some(d=>!calendar.date(d)||d>today)||/\d+\s*(号|日|月|年前|天前)|[上本这]个?周|上个?月|去年|上星期|后天|次日|最近几天/.test(remaining)
    return {date:hits[0],invalid,remaining}
  }
+ const aliases={
+   food:/晚餐|早饭|午餐|午饭|晚饭|早餐|夜宵|宵夜|饭团|奶茶|咖啡|拿铁|吃饭|外卖|火锅|买菜|饮料|饭钱|聚餐|面包|汉堡|水果|快餐|便利店便当/,
+   transit:/地铁|打车|滴滴|公交|出租车|停车费|高铁|车票|过路费|骑车|共享单车|加油费|网约车/,
+   shopping:/买衣服|买鞋|买包|日用品/,salary:/薪水|发薪|月薪/,part:/稿费|接单/,
+   med:/看病|挂号|买药|医院|药店|门诊|看牙|体检/,bonus:/年终奖|绩效奖/,edu:/买书|课程|学费|培训费/,
+   fun:/看电影|电影票|游戏充值|演唱会/,home:/房租|水电|电费|水费|物业|网费|燃气费/
+ }
+ const paymentNames={wechat:'微信',alipay:'支付宝',cash:'现金',bank:'银行卡'}
+ const editing=/刚才那笔|刚刚那笔|上笔|上一笔|这笔改|说错|记错|不对[,， ]*(?:是|应该|改)|刚才的那笔/
+ function slots(raw,ctx){
+   const text=raw.trim()
+   const kind=/收入|赚了|到账|收了/.test(text)?'income':/支出|消费|花了|买了|付了|支付了/.test(text)?'expense':undefined
+   const named=ctx.categories.filter(([k,n])=>text.includes(n)&&(!kind||k===kind))
+   const matched=named.filter(([,name])=>!named.some(([,n])=>n!==name&&n.includes(name)))
+   const choices=Object.keys(aliases).filter(k=>aliases[k].test(text)&&ctx.aliases[k]).map(k=>ctx.aliases[k])
+   const category=matched[0]?.[1]||choices[0]
+   const methods=Object.keys(paymentNames).filter(k=>text.includes(paymentNames[k]))
+   const note=/备注(?:改成|改为|是|写上|写|为)?[：: ]*(.+)$/.exec(text)?.[1]?.trim()
+   const tool=/预算/.test(text)?'budget':editing.test(text)?'edit':'add'
+   return {tool,kind,category,method:methods[0],note,multiple:matched.length>1||!matched.length&&choices.length>1,mixed:methods.length>1}
+ }
  function evidence(raw,today){
    const normalized=String(raw).normalize('NFKC').trim()
    const {date,remaining,invalid}=dayPart(normalized,today)
-   const clean=remaining.replace(/(\d{1,3}(?:,\d{3})+)(?!\d)/g,m=>m.replaceAll(',',''))
+   const prices=remaining.replace(/(?:原价|标价|用券|优惠券|满减|优惠|折扣|立减|抵扣)\s*[0-9]+(?:\.[0-9]{1,2})?\s*元?(?=[\s,，。]|$)/g,' ')
+   const paid=/实付|实际支付|实际扣款/.test(remaining)?prices:remaining
+   const clean=paid.replace(/\d(?:\.\d)?折/g,' ').replace(/(\d{1,3}(?:,\d{3})+)(?!\d)/g,m=>m.replaceAll(',',''))
      .replace(/(?:[零一二两三四五六七八九十百千\d]+)(?:笔|杯|份|袋|件|瓶|个|趟|次|盒|包|张|双|斤|公里|单|人份)/g,' ')
      .replace(/([0-9零一二两三四五六七八九十百千万])\s*(块|元|点)\s*(?=[0-9零一二两三四五六七八九])/g,'$1$2')
    const reasons=[]
    if(invalid)reasons.push('请说明这笔实际发生的日期。')
    if(/[-−负]|美元|外币|港币|日元|美金|欧元|英镑|澳元|新台币|韩元|泰铢|USD|JPY|EUR|[$€£]/i.test(clean))reasons.push('请提供实际入账的正数人民币金额。')
-   if(/待支付|支付中|待付款|未付款|未付|待入账|未收|没到账|未到账|沒到賬|没扣|未扣|取消|失败|被拒|拒绝|处理中|未成功|已关闭|没付|别人请|免单|没买|没花|没消费|没支付/.test(clean))reasons.push('这笔还不能认定为已完成交易，没有记账。')
+   if(/已撤销|撤回|撤单|待支付|支付中|待付款|未付款|未付|待入账|未收|没到账|未到账|沒到賬|没扣|未扣|取消|失败|被拒|拒绝|处理中|未成功|已关闭|没付|别人请|朋友请客|朋友请我|朋友买了|别人的|是假的|朋友工资|同事工资|对象工资|还差|未结算|免单|没买|没花|没消费|没支付/.test(clean))reasons.push('这笔还不能认定为已完成交易，没有记账。')
    if(/平摊|均摊|平分|AA|代垫|垫付|各付|各自|替我付|报销/i.test(clean))reasons.push('要记全部实付还是个人承担的部分？请补充实际要记的金额。')
-   if(/贵不贵|合适吗|正常吗|多少钱|值不值|要不要|能否|能不能|想买|计划|假如|准备|比如|举例|预算内|够不够|[?？]|吗[。！! ]*$/.test(clean))reasons.push('这是咨询或计划，未改动账本。')
+   if(/可能|估计|约\s*[\d一二三四五六七八九十]|明年|下次|等下|稍后|回头再|下次再|以后再|下回|想要|贵不贵|合适吗|正常吗|多少钱|值不值|要不要|能否|能不能|想买|计划|假如|准备|比如|举例|预算内|够不够|[?？]|吗[。！! ]*$/.test(clean))reasons.push('这是咨询或计划，未改动账本。')
    if(/\d+\.\d{3,}|[0-9]\.[0-9]*\.|(?:^|[^\d])\.\d|\d[eE][+-]?\d/.test(clean))reasons.push('金额格式不正确，最多保留两位小数。')
    const amounts=[]
    const number=/([0-9零〇一二两三四五六七八九十百千万]+)(?:[点.]([0-9零一二三四五六七八九]+)(万)?)?(?:\s*(?:块钱?|元|圆)(?:([0-9零一二两三四五六七八九]{1,2})(?:[角毛]([0-9零一二三四五六七八九])?分?|分)?)?|([0-9零一二三四五六七八九])?[角毛]([0-9零一二三四五六七八九])?分?|分)?/g
@@ -78,6 +101,6 @@ const Language=(()=>{
    if(amounts.length>1)reasons.push('发现多个金额。请逐笔说明分类与实付金额。')
    return {date,amount:amounts.length===1?(amounts[0]/100).toFixed(2):undefined,error:reasons[0],amounts}
  }
- return {integer,evidence,dayPart}
+ return {integer,evidence,dayPart,slots}
 })()
 if(typeof module!=='undefined')module.exports=Language

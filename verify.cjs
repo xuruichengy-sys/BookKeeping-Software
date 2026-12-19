@@ -1,6 +1,6 @@
 // Stop at the first failed gate, including browser assertion failures.
 const {spawnSync}=require('node:child_process')
-const list=['build.cjs','test.cjs','tests/book.cjs','tests/report.cjs','tests/eval.cjs','tests/insights.cjs','tests/daily.cjs','tests/ranges.cjs','smoke.cjs','browser-agent.cjs']
+const list=['build.cjs','test.cjs','tests/book.cjs','tests/recovery.cjs','tests/report.cjs','tests/eval.cjs','tests/turns.cjs','tests/insights.cjs','tests/daily.cjs','tests/ranges.cjs','smoke.cjs','tests/assistant-ui.cjs','tests/interrupt.cjs','browser-agent.cjs']
 for(const script of list){
   console.log('→ '+script)
   const result=spawnSync(process.execPath,[script],{stdio:'inherit',timeout:180000})
