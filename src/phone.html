@@ -42,7 +42,7 @@ body{margin:0;color:light-dark(#122f28,#edf3ec);background:light-dark(#e9eee7,#0
 <section class="intro">
 <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#135c4b"/><path d="M13 11H35V25L25 36H13Z" fill="#f6f7e9"/><path d="M23 36Q22 23 37 22Q37 36 23 36" fill="#badf8f"/><path d="M17 17h12m-12 5h6" stroke="#135c4b" stroke-width="2" stroke-linecap="round"/></svg>一页账<span class="tagver">ANDROID　个人账本</span></div>
 <h1>记下每笔收支，<br>看清钱花在哪儿。</h1>
-<p>这是一个可以操作的手机原型。选择下面的场景，或直接在右侧试记一笔。</p>
+<p>一笔一笔记录，也可以直接跟助手说。账本保存在当前设备。</p>
 <button class="jump" id="launch"><span class="num">01</span><span class="t"><strong>短按手记，长按唤起助手</strong><small>连接你的模型，连续对话、核对和改账。</small></span><span>↗</span></button>
 <button class="jump" data-guide="stats"><span class="num">02</span><span class="t"><strong>看本月支出去向</strong><small>点分类排行，可以逐笔核对金额。</small></span><span>↗</span></button>
 <button class="jump" data-guide="budget"><span class="num">03</span><span class="t"><strong>看看预算还剩多少</strong><small>月总预算和餐饮预算分开看。</small></span><span>↗</span></button>
@@ -226,6 +226,10 @@ const store=Book.storage(device,{getItem:k=>localStorage.getItem(k),setItem:(k,v
 const methods={none:'未指定',wechat:'微信',alipay:'支付宝',bank:'银行卡',cash:'现金',other:'其他'};
 const kindName={income:'收入',expense:'支出',refund:'退款',transfer:'转账'};
 const paths={
+ tune:'M3 7h6m4 0h8M3 17h11m4 0h3M9 5h4v4H9zM14 15h4v4h-4z',
+ spark:'M10 2l2.6 7.4L20 12l-7.4 2.6L10 22l-2.6-7.4L1 12l6.4-2.6ZM19 2v5m-2.5-2.5h5',
+ eye:'M2 12q10-15 20 0-10 15-20 0ZM15 12a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+ hide:'M3 3l18 18M4 8l-2 4q6 9 14 6M8 6q8-3 14 6l-3 4',
 home:'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
 list:'M5 3h14v18l-3.5-2L12 21l-3.5-2L5 21ZM8.5 8H16m-7.5 4H16',
 add:'M12 4v16M4 12h16',
@@ -270,14 +274,19 @@ const scene=`<svg class="scene" viewBox="0 0 348 192" preserveAspectRatio="xMaxY
 </svg>`;
 const money=n=>Math.abs(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const yuan=n=>(n<0?'−':'')+'¥'+money(n);
-const pct=(n,b)=>b?Number((100*n/b).toFixed(2))+'%':'';
+const pct=Reports.percentage;
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const b=(action,html,cls='',attr='')=>`<button type="button" class="${cls}" data-act="${action}" ${attr}>${html}</button>`;
 const ib=(a,key,label)=>b(a,icon(key),'yicon',`aria-label="${label}"`);
 const section=(name,link='')=>`<div class="yr ysection"><h3>${name}</h3>${link}</div>`;
 let data,month,state,stack,form,timer;
-const item=id=>data.entries.find(r=>r.id===id);
-const cat=id=>data.categories.find(c=>c.id===id);
+let cached,cacheData
+function index(){
+ if(cacheData!==data){cached=Reports.create(data);cacheData=data}
+ return cached
+}
+const item=id=>index().byId.get(id)
+const cat=id=>index().cats.get(id)
 const orig=r=>r.kind==='refund'?item(r.originalId):r;
 const group=r=>orig(r).categoryId;
 const method=r=>methods[orig(r).method]||'';
@@ -287,6 +296,10 @@ const sym=r=>r.kind==='transfer'?symbol({color:'#65867F',icon:'transfer'}):symbo
 const amount=r=>`<span class="amt ${r.kind==='income'?'pos':r.kind==='refund'?'refund':''}">${{expense:'−',income:'+',refund:'+',transfer:'↔ '}[r.kind]}${money(r.amountFen)}</span>`;
 function datesView(){
  const year=state.year||+month.slice(0,4)
+ if(state.annual)return head('选择年份','',true)+'<div class="ypanel stack">'+Array.from({length:+today.slice(0,4)-1899},(_,i)=>{
+   const year=String(+today.slice(0,4)-i)
+   return b('switch:'+year+'-'+(year===today.slice(0,4)?today.slice(5,7):month.slice(5,7)),year+' 年'+(month.startsWith(year)?' ✓':''),'line block')
+ }).join('')+'</div>'
  return head('选择月份','',true)+'<div class="ypanel stack"><div class="yr">'+b('year:'+(year-1),icon('left'),'yicon',year<=1900?'disabled':'aria-label="上一年"')+'<h3>'+year+' 年</h3>'+b('year:'+(year+1),icon('right'),'yicon',year>=+today.slice(0,4)?'disabled':'aria-label="下一年"')+
  '</div><div class="month-grid">'+Array.from({length:12},(_,i)=>{
    const m=year+'-'+String(i+1).padStart(2,'0')
@@ -349,23 +362,29 @@ function restoreBackup(){
 const period=()=>b('month',monthName()+icon('down',15),'chip','aria-label="切换月份"');
 const head=(name,right='',back=false)=>`<div class="yr yhead"><div class="yr left">${back?ib('back','left','返回'):''}<h2>${name}</h2></div>${right}</div>`;
 const dayName=s=>(s===today?'今天 · ':s===Book.shift(today,-1)?'昨天 · ':'')+(s.slice(0,4)!==today.slice(0,4)?s.slice(0,4)+' 年 ':'')+Number(s.slice(5,7))+' 月 '+Number(s.slice(8))+' 日'
-function rows(){return data.entries.filter(r=>r.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date)||b.seq-a.seq)}
-function totals(arr){
- const t={income:0,expense:0,refund:0,transfer:0,cost:0,net:0};
- for(const r of arr)t[r.kind]+=r.amountFen;
- t.cost=t.expense-t.refund;t.net=t.income-t.cost;return t
-}
+function rows(){return index().select(Reports.range(today,month))}
+const totals=Reports.totals
 function flow(arr,goal){return arr.filter(r=>goal==='all'||(goal==='both'?r.kind!=='transfer':goal==='cost'?['expense','refund'].includes(r.kind):r.kind===goal))}
 function back(){state=stack.pop()||{view:'home'};render()}
 function go(view,extra={}){stack.push({...state,scroll:page.scrollTop});state={view,...extra};render()}
 function tab(view){stack=[];state={view};form=null;render()}
 function notify(s){clearTimeout(timer);toast.textContent=s;timer=setTimeout(()=>toast.textContent='',2100)}
+function billRow(r,includeDate=false){
+ const desc=r.kind==='transfer'?esc(r.from)+' → '+esc(r.to):[esc(r.note),method(r)].filter(Boolean).join(' · ')
+ return b('show:'+r.id,sym(r)+'<span class="bt"><strong>'+label(r)+'</strong><small>'+(includeDate?r.date+' · ':'')+desc+'</small></span>'+amount(r),'bill')
+}
+function grouped(list){
+ const groups=new Map()
+ for(const r of list){if(!groups.has(r.date))groups.set(r.date,[]);groups.get(r.date).push(r)}
+ return groups
+}
 function bills(list,whole=list){
- if(!list.length)return `<div class="yempty">${icon('list',28)}没有符合条件的记录</div>`;
- return [...new Set(list.map(r=>r.date))].map(d=>{
-   const part=list.filter(r=>r.date===d),full=whole.filter(r=>r.date===d),t=totals(full);
-   const info=[t.income?'收 '+money(t.income):'',t.expense||t.refund?'净支 '+(t.cost<0?'−':'')+money(t.cost):''].filter(Boolean).join('　')||'仅转账';
-   return `<div class="yr yday"><span>${dayName(d)}</span><span>${part.length===full.length?'':'全日 '}${info}</span></div><div class="ypanel list">${part.map(r=>b('show:'+r.id,sym(r)+`<span class="bt"><strong>${label(r)}</strong><small>${r.kind==='transfer'?esc(r.from)+' → '+esc(r.to):[esc(r.note),method(r)].filter(Boolean).join(' · ')}</small></span>`+amount(r),'bill')).join('')}</div>`;
+ if(!list.length)return '<div class="yempty">'+icon('list',28)+'没有符合条件的记录</div>'
+ const fullDays=grouped(whole)
+ return [...grouped(list)].map(([d,part])=>{
+   const full=fullDays.get(d),t=totals(full)
+   const info=[t.income?'收 '+money(t.income):'',t.expense||t.refund?'净支 '+(t.cost<0?'−':'')+money(t.cost):''].filter(Boolean).join('　')||'仅转账'
+   return `<div class="yr yday"><span>${dayName(d)}</span><span>${part.length===full.length?'':'全日 '}${info}</span></div><div class="ypanel list">${part.map(r=>billRow(r)).join('')}</div>`
  }).join('')
 }
 function budgetInfo(p){
@@ -375,30 +394,95 @@ function budgetInfo(p){
  const meter=`<div class="meter ${status==='正常'?'':'near'}"><i style="width:${Math.min(100,u*100/limit)}%"></i></div>`;
  return {n,u,limit,status,left,meter,hint:(left>=0?'剩余 ':'超出 ')+yuan(Math.abs(left))}
 }
+function welcome(){
+ return '<div class="welcome ypanel"><div class="round">'+icon('list',24)+'</div><h3>从第一笔开始</h3><p>轻点「记一笔」手动记录，长按可以直接说给助手。</p>'+
+ b('first','记下第一笔','ycta block')+b('restore','从备份恢复','link block')+'</div>'
+}
 function home(){
  const all=rows(),t=totals(all),p=data.budgets.find(x=>x.month===month&&!x.categoryId);
  const j=p?budgetInfo(p):null;
+ const hidden=state.masked
+
  return `<div class="yr yhead"><div class="yr left">${logo}<h2>一页账</h2></div>${period()}</div>
- <div class="hero">${scene}<span class="label">${month===today.slice(0,7)?'本月':monthName()}结余</span>
+ <div class="hero ${hidden?'masked':''}">${scene}<div class="hero-top"><span class="label">${month===today.slice(0,7)?'本月':monthName()}结余</span>${b('mask',icon(hidden?'hide':'eye',18),'eye','aria-label="'+(hidden?'显示总额':'隐藏总额')+'"')}</div>
  ${b('filter:both',`<span>${t.net<0?'−':''}¥</span><span>${money(t.net)}</span>`,'main')}
  <div class="pair">${b('filter:income',`<span class="label">收入</span><strong>${money(t.income)}</strong>`)}${b('filter:cost',`<span class="label">净支出</span><strong>${t.cost<0?'−':''}${money(t.cost)}</strong>`)}</div>
  ${t.refund?`<p class="footn">已扣退款 ${yuan(t.refund)}</p>`:''}</div>
- ${b('budget',p?`<div class="yr"><span class="yr left">${icon('wallet',18)}<span class="yb">月预算</span></span><span class="yr"><strong>${j.hint}</strong>${icon('right',15)}</span></div>${j.meter}<div class="yr hint"><span>已用 ${pct(j.u,j.limit)}</span><span>预算 ${yuan(j.limit)}</span></div>`:'设置月预算','ypanel ybudget')}
- ${section('最近明细',b('filter:all','查看全部'+icon('right',14),'link'))}
- ${bills(all.slice(0,5),all)}`
+ ${b('budget',p?`<div class="yr"><span class="yr left">${icon('wallet',18)}<span class="yb">月预算</span></span><span class="yr"><strong>${j.hint}</strong>${icon('right',15)}</span></div>${j.meter}<div class="yr hint"><span>已用 ${pct(j.u,j.limit)}</span><span>预算 ${yuan(j.limit)}</span></div>`:'<span class="yr left">'+icon('wallet',19)+'设置月预算</span>'+icon('right',16),'ypanel ybudget'+(p?'':' yr'))}
+ ${b('assistant','<span class="spark">'+icon('spark',21)+'</span><span><strong>记账助手</strong><small>试试说「晚饭 26 元，微信付的」</small></span>'+icon('right',16),'ask-entry')}
+ ${!all.length&&!data.entries.length?welcome():section('最近明细',b('filter:all','查看全部'+icon('right',14),'link'))+(all.length?bills(all.slice(0,5),all):'<div class="yempty">这个月还没有记录</div>')}`
+}
+function currentRange(s=state){
+ if(s.period)return s.period
+ return Reports.range(today,month,s.mode||'month',s.from,s.to)
+}
+function rangeButtons(){
+ const m=state.mode||'month'
+ return '<div class="tabs range-tabs">'+[['month','月报'],['year','年报'],['custom','自选日期']].map(([k,label])=>b('range:'+k,label,'','aria-pressed="'+(m===k)+'"')).join('')+'</div>'
+}
+function rangeEditor(){
+ const p=currentRange(stack.at(-1))
+ return head('自选日期','',true)+`<form class="stack ypanel" id="range-editor">
+  <label>开始日期<input name="from" type="date" min="1900-01-01" max="${today}" value="${p.start}" required></label>
+  <label>结束日期<input name="to" type="date" min="1900-01-01" max="${today}" value="${p.end}" required></label>
+  <div class="yr">${[7,30,90,365].map(n=>b('quickrange:'+n,'近 '+n+' 天','link')).join('')}</div>
+  <small>包含首尾两天，最多 366 天</small><div class="errorline" role="alert"></div><button type="submit" class="ycta">查看统计</button>
+ </form>`
+}
+function filterEditor(){
+ const s=stack.at(-1)
+ const options=(list,key)=>list.map(([value,label])=>'<option value="'+value+'" '+(s[key]===value?'selected':'')+'>'+label+'</option>').join('')
+ const p=s.period
+ return head('筛选明细','',true)+`<form id="filter-editor" class="stack ypanel">
+  <label>日期范围<select name="range">${p?'<option value="keep">'+p.title+'</option>':''}<option value="month">${monthName()}</option><option value="all">全部日期</option><option value="custom">指定日期</option></select></label>
+  <div class="filter-pair" id="filter-dates" hidden>
+   <input name="start" type="date" aria-label="开始日期" min="1900-01-01" max="${today}" value="${p?.start||month+'-01'}">
+   <input name="end" type="date" aria-label="结束日期" min="1900-01-01" max="${today}" value="${p?.end<=today?p.end:today}">
+  </div>
+  <label>收支类型<select name="which">${options([['all','全部类型'],['expense','原始支出'],['income','收入'],['transfer','本人转账'],['refund','退款'],['cost','净支出'],['both','收支合计']],'which')}</select></label>
+  <label>分类<select name="cid">${options([['','全部分类'],...data.categories.map(c=>[c.id,kindName[c.kind]+' · '+c.name+(c.active?'':' · 已停用')])],'cid')}</select></label>
+  <label>收付款方式<select name="method">${options([['','全部方式'],...Object.entries(methods)],'method')}</select></label>
+  <div class="filter-pair">${[['minimum','最低金额'],['maximum','最高金额']].map(([k,l])=>'<label>'+l+'<input name="'+k+'" inputmode="decimal" placeholder="不限" value="'+(s[k]===undefined?'':(s[k]/100).toFixed(2))+'"></label>').join('')}</div>
+  <label>排列方式<select name="order">${options([['date','日期从新到旧'],['amount','金额从高到低']],'order')}</select></label>
+  <div class="errorline" role="alert"></div>
+  <button type="submit" class="ycta">应用筛选</button>
+  ${b('resetFilters','清空条件','link block')}
+ </form>`
+}
+function applyFilters(form){
+ const f=Object.fromEntries(new FormData(form))
+ const prior=stack.at(-1)
+ const patch={which:f.which,cid:f.cid,method:f.method,order:f.order,period:undefined,minimum:undefined,maximum:undefined,limit:80,scroll:0}
+ if(f.range==='all')patch.period=Reports.range(today,month,'all')
+ if(f.range==='keep')patch.period=prior.period
+ if(f.range==='custom'){
+   if(!Book.date(f.start)||!Book.date(f.end)||f.end>today||f.start>f.end)return err('日期范围不正确')
+   patch.period={start:f.start,end:f.end,title:f.start+' 至 '+f.end}
+ }
+ for(const k of ['minimum','maximum'])if(f[k]){
+   if(!/^[0-9]{1,8}([.][0-9]{0,2})?$/.test(f[k]))return err('金额应为非负数字，最多两位小数')
+   patch[k]=toFen(f[k])
+ }
+ if(patch.minimum>patch.maximum)return err('最低金额不能高于最高金额')
+ Object.assign(prior,patch)
+ back()
 }
 function ledger(){
- const s=state,which=s.which||'all',base=flow(rows(),which).filter(r=>!s.cid||s.cid===group(r));
- const focus=!!s.cid||stack.length>0&&which!=='all';
- const title=s.cid?cat(s.cid).name:({both:'收支明细',cost:'净支出',income:'收入',refund:'退款',expense:'原始支出',transfer:'转账'}[which]||'明细');
- const q=(s.query||'').toLowerCase().trim();
- const list=base.filter(r=>[label(r),r.note,r.from,r.to].filter(Boolean).join(' ').toLowerCase().includes(q));
- const t=totals(list);
- return head(title,period(),stack.length>0)+`<div class="stack">
- <label><input type="search" id="yz-query" placeholder="搜索备注、分类或转账名称" aria-label="搜索明细" value="${esc(s.query||'')}"></label>
- ${focus?`<div class="yr"><span class="ysub">${monthName()}，${q?'匹配 '+list.length+' / '+base.length+' 笔':base.length+' 条相关记录'}</span>${b('clear','全部明细','link')}</div>`:`<div class="tabs" style="margin:0">${[['all','全部'],['cost','净支出'],['income','收入'],['transfer','转账']].map(([k,v])=>b('pick:'+k,v,'','aria-pressed="'+(k===which)+'"')).join('')}</div>`}
- <div class="ypanel"><div class="yr"><strong>${list.length} 笔</strong><small>${t.transfer?'转账不计入收支':q?'筛选结果':monthName()+'合计'}</small></div><div class="pair2" style="margin-top:8px"><div><small>收入</small><div class="v">${yuan(t.income)}</div></div><div><small>净支出</small><div class="v">${yuan(t.cost)}</div></div></div></div>
- </div>${bills(list)}${!list.length?b('clear','清空筛选','link block'):''}`
+ const s=state,which=s.which||'all',p=currentRange(s)
+ const list=index().select(p,s)
+ const title=s.cid?cat(s.cid).name:({both:'收支明细',cost:'净支出',income:'收入',refund:'退款',expense:'原始支出',transfer:'转账'}[which]||'明细')
+ const active=s.cid||s.method||s.minimum!==undefined||s.maximum!==undefined||s.order==='amount'||s.period||!['all','cost','income','transfer'].includes(which)
+ const t=totals(list),limit=s.limit||80
+ const display=list.slice(0,limit)
+ const sortMode=s.order==='amount'
+ const results=sortMode&&display.length?'<div class="ypanel list">'+display.map(r=>billRow(r,true)).join('')+'</div>':bills(display,list)
+ const tags=[s.period?.title,s.cid?cat(s.cid).name:'',methods[s.method],s.minimum!==undefined?'≥ '+yuan(s.minimum):'',s.maximum!==undefined?'≤ '+yuan(s.maximum):'',sortMode?'金额降序':''].filter(Boolean)
+ return head(title,s.period?'':period(),stack.length>0)+`<div class="stack">
+ <div class="searchbar"><input type="search" id="yz-query" placeholder="搜索备注、分类或账户" aria-label="搜索明细" value="${esc(s.query||'')}">${b('filters',icon('tune',17)+'筛选','filter-btn'+(active?' on':''))}</div>
+ ${active?`<div class="yr"><small>${tags.join(' · ')||title}</small>${b('clear','重置','link')}</div>`:`<div class="tabs" style="margin:0">${[['all','全部'],['cost','净支出'],['income','收入'],['transfer','转账']].map(([k,v])=>b('pick:'+k,v,'','aria-pressed="'+(k===which)+'"')).join('')}</div>`}
+ <div class="ypanel"><div class="yr"><strong>${list.length} 笔</strong><small>${t.transfer?'本人转账 '+yuan(t.transfer)+' 不计收支':s.query?'筛选结果':'收支合计'}</small></div>
+ <div class="pair2" style="margin-top:9px"><div><small>收入</small><div class="v">${yuan(t.income)}</div></div><div><small>净支出</small><div class="v">${yuan(t.cost)}</div></div></div></div>
+ </div>${results}${list.length>limit?b('more','继续加载 · 剩余 '+(list.length-limit)+' 笔','chip block'):''}${!list.length?b('clear','清空筛选','link block'):''}`
 }
 function budget(){
  const plans=data.budgets.filter(p=>p.month===month);
@@ -425,8 +509,10 @@ function limit(){
  ${p?b('dropbudget','移除预算','danger'):''}</form>`
 }
 function trend(all){
- const days=Array.from({length:daysInPeriod()},(_,i)=>i+1);
- const vals=days.map(i=>totals(all.filter(r=>Number(r.date.slice(8))===i)));
+ const buckets=Reports.buckets(currentRange())
+ const daily=currentRange().unit==='day'
+ const days=buckets.map((v,i)=>i+1)
+ const vals=buckets.map(b=>totals(all.filter(r=>r.date.startsWith(b.key))))
  const single=!!state.expenseOnly;
  const high=Math.max(1,...vals.map(t=>Math.max(t.cost,single?0:t.income))),lo=Math.min(0,...vals.map(t=>t.cost));
  const x=i=>37+253*i/Math.max(1,days.length-1),y=n=>14+85*(high-n)/(high-lo);
@@ -436,38 +522,40 @@ function trend(all){
  const axis=n=>{const z=Math.abs(n);return (n<0?'−':'')+(z>=1000000?Number((z/1000000).toFixed(1))+'万':Number((z/100).toFixed(z<100?2:0)))};
  const lines=['income','cost'].map((f,k)=>!k&&single?'':`<polyline points="${vals.map((t,i)=>x(i)+','+y(t[f])).join(' ')}" fill="none" style="stroke:${k?c2:c1}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${k?0:'5 4'}"/>${vals.map((t,j)=>t[f]?`<circle cx="${x(j)}" cy="${y(t[f])}" r="${i===j?4.7:3.3}" style="fill:${k?c2:c1};stroke:var(--paper)" stroke-width="1.3"/>`:'').join('')}`).join('');
  const ticks=[high];if(y(0)-y(high)>50)ticks.push(Math.round(high/2));if(y(0)-y(high)>16)ticks.push(0);if(y(lo)-y(0)>18)ticks.push(lo);
- return `<div class="ypanel"><div class="yr"><h3>${single?'每日净支出':'每日收支'}</h3>${b('scale',single?'对比收支':'只看支出','link')}</div>
+ return `<div class="ypanel"><div class="yr"><h3>${(daily?'每日':'每月')+(single?'净支出':'收支')}</h3>${b('scale',single?'对比收支':'只看支出','link')}</div>
  <span class="legend">${single?'':'<i style="border-top:2px dashed '+c1+'"></i>收入　'}<i style="background:${c2}"></i>净支出（元）</span>
  <button type="button" data-act="plot" class="block" aria-label="选择日期，键盘按回车查看下一天">
  <svg viewBox="0 0 304 125" class="yplot" aria-hidden="true">
  ${ticks.map(n=>`<path d="M37 ${y(n)}H290" stroke="var(--line)" stroke-dasharray="3 4"/><text x="30" y="${y(n)+3}" fill="var(--sub)" font-size="10.8" text-anchor="end">${axis(n)}</text>`).join('')}
  <path d="M37 ${y(0)}H290" stroke="var(--sub)" opacity=".55"/>
  <path d="M${x(i)} 8 V103" stroke="var(--sub)" stroke-dasharray="2 3" opacity=".8"/>${lines}
- ${days.filter(d=>d===days.length||(d-1)%Math.max(1,Math.ceil(days.length/5))===0&&days.length-d>1).map(d=>`<text x="${x(d-1)}" y="119" fill="var(--sub)" font-size="11" text-anchor="middle">${d}日</text>`).join('')}</svg></button>
- ${b('day:'+(i+1),`<span>${i+1} 日</span><span>${single?'':'收 '+yuan(v.income)+'　'}净支 ${yuan(v.cost)}</span>`+icon('right',15),'yr banner block','aria-live="polite"')}
- <details><summary style="font-size:13px;padding:11px 0 2px;color:var(--action);cursor:pointer">查看每日数据表</summary>
+ ${days.filter(d=>d===days.length||(d-1)%Math.max(1,Math.ceil(days.length/5))===0&&days.length-d>1).map(d=>`<text x="${x(d-1)}" y="119" fill="var(--sub)" font-size="11" text-anchor="middle">${buckets[d-1].label}</text>`).join('')}</svg></button>
+ ${b('day:'+(i+1),`<span>${buckets[i].label}</span><span>${single?'':'收 '+yuan(v.income)+'　'}净支 ${yuan(v.cost)}</span>`+icon('right',15),'yr banner block','aria-live="polite"')}
+ <details><summary style="font-size:13px;padding:11px 0 2px;color:var(--action);cursor:pointer">查看趋势数据表</summary>
  <div class="yr line"><small>日期</small><small>${single?'':'收入 / '}净支出（元）</small></div>
- ${vals.map((v,i)=>b('day:'+days[i],`<span>${days[i]} 日</span><span>${single?'':money(v.income)+' / '}${v.cost<0?'−':''}${money(v.cost)}</span>`,'line yr block')).join('')}</details></div>`
+ ${vals.map((v,i)=>b('day:'+days[i],`<span>${buckets[i].label}</span><span>${single?'':money(v.income)+' / '}${v.cost<0?'−':''}${money(v.cost)}</span>`,'line yr block')).join('')}</details></div>`
 }
 function stats(){
- const all=rows(),t=totals(all),which=state.which||'cost',part=flow(all,which),value=t[which];
- const groupTotals=[...new Set(part.map(group))].map(id=>{const subset=part.filter(r=>group(r)===id);return {cat:cat(id),total:totals(subset)[which],num:subset.length}}).sort((a,b)=>b.total-a.total||a.cat.position-b.cat.position);
+ const report=index().summary(currentRange())
+ const all=report.list,t=report.totals,which=state.which||'cost',value=t[which],groupTotals=report.ranks[which]
  const diverge=value<=0||groupTotals.some(x=>x.total<0);
  const most=Math.max(1,...groupTotals.map(x=>Math.abs(x.total)));
  const block=groupTotals.map(o=>{
  const width=diverge?Math.abs(o.total)*50/most:o.total*100/most;
  return b('cat:'+o.cat.id,symbol(o.cat)+`<span class="space"><span class="yr"><span class="yb">${o.cat.name} <small>${o.num} 笔</small></span><span class="amt">${yuan(o.total)} ${diverge?'':`<small>${pct(o.total,value)}</small>`}</span></span><span class="meter ${diverge?'diverge':''}"><i style="background:${o.cat.color};width:${width}%;margin-left:${diverge?o.total<0?50-width:50:0}%"></i></span></span>`+icon('right',14),'rankline')
  }).join('');
- return head('收支统计',period())+`<div class="stack">
+ return head('收支统计',state.mode==='custom'?'':state.mode==='year'?b('yearPicker',currentRange().title+icon('down',15),'chip','aria-label="切换年份"'):period())+`<div class="stack">
+ ${rangeButtons()}
+ ${state.mode==='custom'?b('range:custom',currentRange().title+icon('down',14),'chip block'):''}
  <div class="ypanel"><div class="pair2">
  ${b('filter:income',`<small>收入</small><div class="statmoney">${yuan(t.income)}</div>`)}
  ${b('filter:cost',`<small>净支出</small><div class="statmoney">${yuan(t.cost)}</div>`)}
- </div><div class="yr line"><span class="ysub">${month===today.slice(0,7)?'本月':monthName()}结余</span><strong>${yuan(t.net)}</strong></div>
+ </div><div class="yr line"><span class="ysub">期间结余</span><strong>${yuan(t.net)}</strong></div>
  <div class="yr" style="padding-top:6px">${b('filter:expense','原始支出 '+yuan(t.expense),'link') }${b('filter:refund','退款 '+yuan(t.refund),'link')}</div></div>
  <div class="ypanel"><div class="tabs">${b('rank:cost','支出去向','','aria-pressed="'+(which==='cost')+'"')}${b('rank:income','收入来源','','aria-pressed="'+(which==='income')+'"')}</div>
  ${!block?'<div class="yempty">所选时段没有对应记录</div>':diverge?'<p class="banner">退款按到账日冲减支出，当前仅显示净额。</p>':''}
  ${block}</div>
- ${all.some(r=>r.kind!=='transfer')?trend(all):'<div class="yempty">本月暂无收支</div>'}
+ ${all.some(r=>r.kind!=='transfer')?trend(all):'<div class="yempty">当前期间暂无收支</div>'}
  ${b('budget','查看月预算'+icon('right',16),'link')}</div>`
 }
 function mine(){
@@ -561,10 +649,10 @@ function save(){
 function render(keep=false){
  const y=keep?page.scrollTop:state.scroll||0,v=state.view;
  toast.textContent='';
- const renderers={home,ledger,stats,details,entry,budget,mine,limit,categories,info,months:datesView,
+ const renderers={home,ledger,filterEditor,rangeEditor,stats,details,entry,budget,mine,limit,categories,info,months:datesView,
  day:()=>head(monthName()+state.day+' 日','',true)+bills(flow(rows(),state.expenseOnly?'cost':'both').filter(r=>Number(r.date.slice(8))===state.day))};
  page.innerHTML=renderers[v]();
- nav.hidden=['entry','details','limit','months','day','info','categories'].includes(v);
+ nav.hidden=['filterEditor','rangeEditor','entry','details','limit','months','day','info','categories'].includes(v);
  const chosen=v==='budget'?'home':v;
  nav.innerHTML=[['home','home','首页'],['ledger','list','明细'],['add','add','记一笔'],['stats','stats','统计'],['mine','mine','我的']].map(([k,i,s])=>b('tab:'+k,(k==='add'?'<span>'+icon(i,24)+'</span>':icon(i,21))+s,k==='add'?'add':'',k===chosen?'aria-current="page"':'')).join('');
  page.scrollTop=y
@@ -576,17 +664,34 @@ function pressed(a){
  case 'rename':manager.edit(cat(x).kind,x);break;
  case 'toggle':manager.toggle(x);break;
  case 'back':back();break;
+ case 'mask':state.masked=!state.masked;render(true);break
  case 'year':state.year=Number(x);render();break;
+ case 'yearPicker':go('months',{annual:true});break;
  case 'month':go('months');break;
  case 'switch':month=x;if(stack.length)stack.at(-1).point=undefined;back();break;
+ case 'first':start();break
  case 'tab':if(x==='add')start();else tab(x);break;
  case 'show':go('details',{id:x});break;
- case 'day':go('day',{day:Number(x),expenseOnly:!!state.expenseOnly});break;
- case 'filter':go('ledger',{which:x});break;
- case 'cat':go('ledger',{which:cat(x).kind==='income'?'income':'cost',cid:x});break;
+ case 'day':{
+  const bucket=Reports.buckets(currentRange())[Number(x)-1]
+  go('ledger',{which:state.expenseOnly?'cost':'both',period:{...bucket,title:bucket.key}})
+  break
+ }
+ case 'filters':go('filterEditor');break
+ case 'resetFilters':stack.pop();state={view:'ledger'};render();break
+ case 'more':state.limit=(state.limit||80)+80;render(true);break
+ case 'range':
+  if(x==='custom')go('rangeEditor')
+  else{state.mode=x;state.point=undefined;render()}
+  break
+ case 'quickrange':
+  Object.assign(stack.at(-1),{mode:'custom',from:Book.shift(today,1-Number(x)),to:today,point:undefined})
+  back();break
+ case 'filter':go('ledger',{which:x,period:state.view==='stats'?currentRange():undefined});break;
+ case 'cat':go('ledger',{which:cat(x).kind==='income'?'income':'cost',cid:x,period:state.view==='stats'?currentRange():undefined});break;
  case 'scale':state.expenseOnly=!state.expenseOnly;state.point=undefined;render(true);break;
  case 'rank':case 'pick':state.which=x;render(true);break;
- case 'clear':state.which='all';state.query='';state.cid=null;render();break;
+ case 'clear':state={view:'ledger'};render();break;
  case 'createbudget':go('limit');break
  case 'dropbudget':ask('移除预算？','仅移除本月这一项限额，账单会保留。','移除',()=>{
   if(transact(d=>{d.budgets=d.budgets.filter(p=>p.month!==month||p.categoryId!==state.cid)}))back()
@@ -625,9 +730,10 @@ function pressed(a){
  case 'categories':case 'budget':case 'info':go(k);break
  }
 }
-root.addEventListener('click',e=>{const t=e.target.closest('button[data-act]');if(t&&t.dataset.act==='plot'){const rect=t.querySelector('svg').getBoundingClientRect(),n=daysInPeriod();state.point=e.detail===0?((state.point??-1)+1)%n:Math.min(n-1,Math.max(0,Math.round(((e.clientX-rect.x)*304/rect.width-37)*(n-1)/253)));render(true);if(e.detail===0)page.querySelector('[data-act=plot]').focus({preventScroll:true})}else if(t)pressed(t.dataset.act)});
+root.addEventListener('click',e=>{const t=e.target.closest('button[data-act]');if(t&&t.dataset.act==='plot'){const rect=t.querySelector('svg').getBoundingClientRect(),n=Reports.buckets(currentRange()).length;state.point=e.detail===0?((state.point??-1)+1)%n:Math.min(n-1,Math.max(0,Math.round(((e.clientX-rect.x)*304/rect.width-37)*(n-1)/253)));render(true);if(e.detail===0)page.querySelector('[data-act=plot]').focus({preventScroll:true})}else if(t)pressed(t.dataset.act)});
 root.addEventListener('input',e=>{
  const el=e.target;
+ if(el.name==='range')page.querySelector('#filter-dates').hidden=el.value!=='custom'
  if(el.id==='yz-default'){transact(d=>{d.settings.defaultMethod=el.value});render(true);return}
  if(el.id==='yz-query'){
  const cursor=el.selectionStart;state.query=el.value;render(true);const q=page.querySelector('#yz-query');q.focus({preventScroll:true});q.setSelectionRange(cursor,cursor);return
@@ -637,6 +743,13 @@ root.addEventListener('input',e=>{
 });
 root.addEventListener('submit',e=>{
  e.preventDefault();
+ if(e.target.id==='filter-editor')return applyFilters(e.target)
+ if(e.target.id==='range-editor'){
+   const {from,to}=Object.fromEntries(new FormData(e.target))
+   try{Reports.range(today,month,'custom',from,to)}catch(ex){return err(ex.message)}
+   Object.assign(stack.at(-1),{mode:'custom',from,to,point:undefined})
+   back();return
+ }
  if(e.target.id==='yz-form')save();
  if(e.target.id==='yz-limit'){
  const n=toFen(page.querySelector('#yz-max').value);

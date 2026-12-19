@@ -1,0 +1,37 @@
+const assert=require('node:assert/strict')
+const Reports=require('../src/report')
+const sample=require('../acceptance/sample.json')
+const expected=require('../acceptance/expected.json')
+const index=Reports.create(sample)
+for(const c of expected.cases){
+ const p=Reports.range(expected.asOf,'2026-12','custom',c.start,c.end)
+ const {list,totals:t,ranks}=index.summary(p)
+ assert.deepEqual([list.length,t.income,t.expense,t.refund,t.cost,t.net,t.transfer],
+   [c.entryCount,c.incomeFen,c.grossExpenseFen,c.refundFen,c.netExpenseFen,c.balanceFen,c.transferFen],c.id)
+ const byCat=rank=>Object.fromEntries(rank.map(r=>[r.cat.id,r.total]))
+ assert.deepEqual(byCat(ranks.cost),c.netByExpenseCategory,c.id)
+ assert.deepEqual(byCat(ranks.income),c.byIncomeCategory,c.id)
+ for(const b of c.budgets||[]){
+   const charge=index.summary(p,{cid:b.categoryId}).totals.cost
+   const used=Math.max(0,charge)
+   assert.equal(used,b.usedFen)
+   assert.equal(Math.max(0,b.limitFen-used),b.remainingFen)
+   assert.equal(Math.max(0,used-b.limitFen),b.overFen)
+ }
+ console.log('PASS',c.id)
+}
+const all=Reports.range('2026-12-18','2026-12','all')
+assert.equal(index.select(all,{method:'alipay',which:'refund'}).length,2)
+assert.equal(index.select(all,{method:'none',which:'transfer'}).length,0)
+assert.equal(index.select(all,{which:'transfer',query:'工资卡'}).length,1)
+assert.deepEqual(index.select(all,{minimum:18500,maximum:18600,order:'amount'}).map(r=>r.id),['e17','e11'])
+assert.equal(Reports.percentage(799999,1000000),'不足 80%')
+assert.equal(Reports.percentage(1000001,1000000),'超过 100%')
+assert.equal(Reports.percentage(999999,1000000),'不足 100%')
+assert.equal(Reports.percentage(82050,370000),'22.18%')
+const range=(from,to)=>Reports.range('2026-12-18','2026-12','custom',from,to)
+assert.equal(Reports.buckets(range('2024-01-01','2024-03-02')).length,62)
+assert.equal(Reports.buckets(range('2024-01-01','2024-03-03')).length,3)
+assert.equal(Reports.buckets(range('2024-01-01','2024-12-31')).length,12)
+assert.throws(()=>range('2024-01-01','2025-01-01'))
+console.log('PASS inclusive 62/63/366/367 days, filters, rounding')

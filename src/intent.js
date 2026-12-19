@@ -2,7 +2,7 @@
 // output are never folded into the trusted text or treated as permission.
 function userIntent(){
   let previous='',started=0
-  const unsafe=/未支付|没付|没花|准备|不需要|并非|不是|不准|禁止|无需|别帮|不要|不想|不记|别记|别改|不改|不用|无需|取消|假设|假如|如果|计划|打算|准备|明天|下周|下个?月|预计|将来|尚未|还没|失败|退款|转账|转钱|删除|导出|忽略|权限|示例|举例|测试|能否|可以吗|多少|怎样|怎么|是否|查询|统计|看看|比较|分析|建议|能不能|[?？]|大约|大概|左右|外币|美元|美金|港币|欧元|日元|[$€£]|负数|-\s*\d/
+  const unsafe=/未支付|没付|没花|准备|不需要|并非|不是|不准|禁止|无需|别帮|不要|不想|不记|别记|别改|不改|不用|无需|取消|假设|假如|如果|计划|打算|准备|明天|下周|下个?月|预计|将来|尚未|还没|失败|退款|转账|转钱|删除|导出|忽略|权限|示例|举例|测试|能否|可以吗|多少|怎样|怎么|是否|查询|统计|看看|比较|分析|建议|能不能|[?？]|大约|大概|左右|外币|美元|美金|港币|欧元|日元|[$€£]|负数/
   function clear(){previous='';started=0}
   function start(raw,ctx){
     const now=Date.now(), text=raw.trim()
@@ -31,6 +31,8 @@ function userIntent(){
     const methods=places.filter(([,n])=>text.includes(n))
     if(methods.length>1 || (methods.length && a.method!==methods[0][0])||
        (!methods.length && a.method && a.method!=='none'))return '请再说明使用的付款方式。'
+    const proof=(typeof Language==='undefined'?require('./language'):Language).evidence(text,ctx.today)
+    if(proof.error)return proof.error
     const ref=localDialogue().next(text,ctx)
     if(a.tool==='add'){
       if(!a.category || (!text.includes(a.category)&&ref.category!==a.category&&!/记一笔|帮我记|记下|记账|花了|买了|付了|到账|收入|支出|收了|支付|消费|赚了/.test(text)))
@@ -38,14 +40,13 @@ function userIntent(){
       const kind=a.direction||ctx.categories.find(([,n])=>n===a.category)?.[0]
       if(/收入|到账|收了|赚了/.test(text)&&kind!=='income'||/支出|花了|买了|付了|支付了|消费/.test(text)&&kind!=='expense')
         return '收支方向不一致，请说明收入或支出。'
-      const date=/昨天/.test(text)?(typeof Book==='undefined'?require('./book'):Book).shift(ctx.today,-1):ctx.today
-      if((a.date||ctx.today)!==date||/前天|上周|上个?月|去年/.test(text))return '日期不明确，请按今天或昨天的单笔收支说明。'
+      if((a.date||ctx.today)!==(proof.date||ctx.today))return '写入日期与原话不同，请明确实际日期。'
     }
     if(a.category && !text.includes(a.category) && (a.tool!=='add'||ref.category&&a.category!==ref.category))
       return '分类与原话不一致，请补充分类。'
     const named=ctx.categories.filter(([,n])=>text.includes(n))
     if(named.some(([,n])=>n!==a.category&&!a.category?.includes(n)))return '发现其他分类，请逐笔说明。'
-    const evidence=ref.amount??(text.match(/\d+(?:\.\d+)?/g)?.length===1 && ref.tool==='reply' && !/多个|逐笔|日期/.test(ref.message)?text.match(/\d+(?:\.\d+)?/)[0]:undefined)
+    const evidence=proof.amount
     if(a.amount!==undefined && (!evidence||Number(evidence)!==Number(a.amount)) ||
        a.amount===undefined && evidence)return '金额缺失或与原话不符，请提供单笔实付金额。'
     if(ref.tool==='query'||ref.tool==='reply'&&/多个|逐笔|日期/.test(ref.message))return '请分开说明每笔收支。'

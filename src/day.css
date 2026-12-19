@@ -14,3 +14,30 @@
 #yz-demo #yz-date{box-sizing:border-box;min-width:0;width:100%}
 #yz-demo .notice:not(:empty){max-width:90%;white-space:normal}
 @media(max-width:820px){body .showroom #yz-demo{height:100dvh;min-height:0}}
+
+#yz-demo .filter-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#yz-demo .filter-pair[hidden]{display:none}
+#yz-demo .searchbar{display:flex;gap:8px}
+#yz-demo .searchbar input{flex:1;min-width:0}
+#yz-demo .filter-btn{display:flex;gap:5px;border-radius:14px;padding:0 12px;background:var(--paper);color:var(--action)}
+#yz-demo .filter-btn.on{background:var(--mint)}
+#yz-demo .stack{grid-template-columns:minmax(0,1fr)}
+#yz-demo .hero .hero-top{display:flex;align-items:center;gap:8px}
+#yz-demo .hero .eye{color:#dbf5e9;padding:4px 9px;min-width:44px;margin:-9px;min-height:42px}
+#yz-demo .hero.masked .main span:last-child,#yz-demo .hero.masked strong,#yz-demo .hero.masked .footn{font-size:0}
+#yz-demo .hero.masked .main span:last-child::after,#yz-demo .hero.masked strong::after{content:'••••';font-size:22px;letter-spacing:2px}
+#yz-demo .ybudget.yr{display:flex;color:var(--action);font-weight:600}
+#yz-demo .ask-entry{display:flex;gap:12px;align-items:center;justify-content:flex-start;text-align:left;width:100%;padding:14px 16px;border-radius:20px;margin-top:12px;background:light-dark(#e5efe2,#203d32);color:var(--action)}
+#yz-demo .ask-entry .spark,#yz-demo .welcome .round{display:grid;place-items:center;height:40px;width:40px;flex:none;border-radius:15px;background:var(--paper);color:var(--action)}
+#yz-demo .ask-entry>svg{margin-left:auto}
+#yz-demo .ask-entry small{display:block;font-size:12px;margin-top:2px}
+#yz-demo .welcome{margin-top:14px;text-align:center;padding:24px 18px 10px}
+#yz-demo .welcome .round{margin:auto auto 10px;background:var(--mint)}
+#yz-demo .welcome p{margin:6px auto 18px;font-size:13px;color:var(--sub);max-width:245px}
+#yz-demo .welcome .link{margin-top:4px}
+#yz-demo .range-tabs{margin:0}
+#yz-demo .yhead .chip{flex-shrink:0}
+#yz-demo .navrow{padding-top:8px;padding-bottom:max(9px,env(safe-area-inset-bottom))}
+#yz-demo .v,#yz-demo .statmoney,#yz-demo .hero .pair strong{overflow-wrap:anywhere}
+#yz-demo .numkeys button{touch-action:manipulation}
+#yz-demo button:focus-visible,#assistant button:focus-visible{outline:3px solid #da9a3c;outline-offset:2px}

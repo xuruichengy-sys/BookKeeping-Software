@@ -5,7 +5,7 @@ function ledgerAgent(read, write, calendar, clock = Date.now) {
   let pending, last, readonly=false
   const snapshot=()=>JSON.stringify(read())
   const message=text=>({message:text})
-  const money=n=>(n/100).toFixed(2)+' 元'
+  const insights=typeof Insights==='undefined'?require('./insights'):Insights
   const methods=['none','wechat','alipay','bank','cash','other']
   function parse(raw){
     if(!['number','string'].includes(typeof raw)||!/^\d{1,8}(?:\.\d{1,2})?$/.test(String(raw)))return 0
@@ -13,7 +13,7 @@ function ledgerAgent(read, write, calendar, clock = Date.now) {
     return Number(whole)*100+Number(d.padEnd(2,'0'))
   }
   const fields={
-    query:['category','direction','month','date'],
+    query:['category','direction','month','date','start','end','method','group'],
     add:['category','direction','amount','date','method','note'],
     edit:['category','direction','amount','method','note'],
     budget:['category','amount']
@@ -37,30 +37,7 @@ function ledgerAgent(read, write, calendar, clock = Date.now) {
     const candidates=data.categories.filter(c=>c.name===category && (!direction||c.kind===direction))
     const cat=candidates[0]
     if(category!==undefined && candidates.length!==1)return message('分类不存在或方向不明确，请说明是收入还是支出，并选用已有分类。')
-    if(tool==='query'){
-      const period=date||action.month||month
-      if(!date && (typeof period!=='string'||!dates.date(period+'-01')||period>month))return invalid()
-      const kind=cat?.kind||direction
-      let spent=0,income=0,count=0
-      for(const r of data.entries){
-        if(!r.date.startsWith(period)||r.kind==='transfer')continue
-        const orig=r.kind==='refund'?data.entries.find(e=>e.id===r.originalId):r
-        if((cat&&cat.id!==orig.categoryId)||(kind&&orig.kind!==kind))continue
-        if(r.kind==='income')income+=r.amountFen
-        else spent+=r.kind==='refund'?-r.amountFen:r.amountFen
-        count++
-      }
-      const budget=data.budgets.find(b=>b.month===period&&b.categoryId===(cat?.id??null))
-      const remaining=budget?budget.limitFen-Math.max(0,spent):null
-      const parts=[period+' · '+(category||'全部')+' · '+count+' 笔']
-      if(kind!=='expense')parts.push('收入 '+money(income))
-      if(kind!=='income'){
-        parts.push('净支出 '+money(spent))
-        if(remaining!==null)parts.push((remaining<0?'超出预算 ':'预算剩余 ')+money(Math.abs(remaining)))
-      }
-      if(!kind)parts.push('结余 '+money(income-spent))
-      return {message:parts.join('\n'),remaining,query:true}
-    }
+    if(tool==='query')return insights.query(data,today,action,cat)
     if(cat&&!cat.active)return message('该分类已停用，请选择其他分类。')
     const next=structuredClone(data)
     let row,before,title,previous,amountFen=parse(amount)
