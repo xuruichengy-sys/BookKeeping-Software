@@ -1,0 +1,19 @@
+#assistant{width:min(420px,100vw);height:min(780px,100dvh);max-width:100%;max-height:100dvh;border:0;padding:0;margin:auto;border-radius:24px;background:#f3f6ef;color:#17392f;color-scheme:light;font:15px/1.6 system-ui}
+#assistant[open]{display:flex;flex-direction:column}
+#assistant::backdrop{background:#10292066;backdrop-filter:blur(6px)}
+#assistant header,#assistant form,#assistant .chips{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#assistant header,#assistant footer{background:white;padding:14px}
+#assistant section{flex:1;overflow:auto;padding:16px}
+#assistant .bubble{background:white;white-space:pre-line;overflow-wrap:anywhere;border-radius:4px 19px 19px;padding:14px;width:fit-content;max-width:90%;margin-bottom:14px}
+#assistant .mine{margin-left:auto;background:#d4ecd8;border-radius:19px 4px 19px 19px}
+#assistant button,#assistant label,#assistant select{font:inherit;font-size:14px;cursor:pointer;border:0;color:#135e47;background:#edf6ef;border-radius:14px;padding:10px;white-space:nowrap}
+#assistant .primary{background:#10634e;color:white}
+#assistant .review{border:1px solid #9bc7b3;line-height:1.9;font-weight:600}
+#assistant .review button{margin:12px 6px 0 0}
+#assistant .review button:first-of-type{display:block}
+#assistant input{flex:1;min-width:0;border:none;background:#f5f6f4;border-radius:14px;font-size:16px;padding:12px}
+#assistant .chips{overflow:auto;margin-bottom:12px;scrollbar-width:thin}
+#assistant img{display:block;width:100%;max-height:240px;object-fit:contain}
+#assistant small{display:block;color:#557163;text-align:center;margin-top:10px}
+#yz-demo .add{touch-action:none;user-select:none;-webkit-touch-callout:none}
+@media(max-width:500px){#assistant{border-radius:0}}

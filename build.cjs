@@ -1,0 +1,8 @@
+const fs = require('node:fs')
+const read = path => fs.readFileSync(path,'utf8').replaceAll('\r\n','\n')
+const seed = JSON.stringify(JSON.parse(read('acceptance/sample.json')))
+const html = read('src/phone.html')
+  .replace('/* sample */', () => seed)
+  .replace('<!-- assistant styles -->', () => '<style>'+read('src/assistant.css')+'</style>')
+  .replace('/* assistant scripts */', () => read('src/ledger.js')+'\n'+read('src/assistant.js'))
+fs.writeFileSync('index.html',html)

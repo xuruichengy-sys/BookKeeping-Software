@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>一页账　Android 交互原型</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:light-dark(#122f28,#edf3ec);background:light-dark(#e9eee7,#0f1d19);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.showroom{margin:auto;max-width:1060px;min-height:100dvh;display:grid;grid-template-columns:minmax(290px,1fr) 420px;gap:84px;align-items:center;padding:32px 54px;justify-content:center}
+.intro{padding:20px 0}
+.intro h1{font-size:43px;letter-spacing:-1.8px;margin:34px 0 14px;line-height:1.32}
+.intro p{line-height:1.85;font-size:15px;color:light-dark(#48605b,#bccbc6);margin:0 0 22px}
+.intro .brand{display:flex;gap:12px;align-items:center;font-size:22px;font-weight:700}
+.brand svg{width:43px;height:43px}
+.intro .tagver{font-size:12px;letter-spacing:1px;font-weight:500;opacity:.72;margin-left:4px}
+.intro .jump{display:flex;gap:13px;align-items:center;text-align:left;width:100%;color:inherit;border:0;border-bottom:1px solid #93a79b55;padding:16px 0;background:none;font:inherit;cursor:pointer;line-height:1.5}
+.jump:hover .t{color:light-dark(#057057,#a1e5ba)}
+.jump .num{color:light-dark(#3c7361,#90d8b9);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.jump small{font-size:13px;display:block;color:light-dark(#506b60,#b6c8bf);margin-top:3px}
+.jump strong{font-weight:600;font-size:16px}
+.jump span:last-child{margin-left:auto;font-weight:500}
+.intro .foot{font-size:13px;margin:22px 0 0}
+.intro .reset,.mobar button{font:inherit;border:0;background:none;padding:0;color:light-dark(#145f4b,#afe5cd);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.device{max-width:410px;width:100%;margin:0 auto;background:light-dark(#f6f7f2,#14211e);border:8px solid light-dark(#1b2a25,#455650);border-radius:42px;overflow:hidden;box-shadow:0 26px 74px -30px #11272065,0 4px 12px -5px #11272055}
+.mobar{display:none}
+#yz-demo{height:min(818px,calc(100dvh - 80px));min-height:660px}
+#yz-demo .yscreen{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#7e9c8a5c transparent}
+@media(max-width:870px){
+ .showroom{display:block;padding:0;min-height:0}
+ .intro{display:none}
+ .device{border-radius:0;border:0;max-width:470px;box-shadow:none}
+ .mobar{display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:12px;max-width:470px;height:36px;margin:auto;background:light-dark(#dbe7dc,#0a1612)}
+ .mobar button{padding:8px}
+ #yz-demo{height:calc(100dvh - 36px);min-height:380px}
+}
+</style>
+<style>#assistant{width:min(420px,100vw);height:min(780px,100dvh);max-width:100%;max-height:100dvh;border:0;padding:0;margin:auto;border-radius:24px;background:#f3f6ef;color:#17392f;color-scheme:light;font:15px/1.6 system-ui}
+#assistant[open]{display:flex;flex-direction:column}
+#assistant::backdrop{background:#10292066;backdrop-filter:blur(6px)}
+#assistant header,#assistant form,#assistant .chips{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#assistant header,#assistant footer{background:white;padding:14px}
+#assistant section{flex:1;overflow:auto;padding:16px}
+#assistant .bubble{background:white;white-space:pre-line;overflow-wrap:anywhere;border-radius:4px 19px 19px;padding:14px;width:fit-content;max-width:90%;margin-bottom:14px}
+#assistant .mine{margin-left:auto;background:#d4ecd8;border-radius:19px 4px 19px 19px}
+#assistant button,#assistant label,#assistant select{font:inherit;font-size:14px;cursor:pointer;border:0;color:#135e47;background:#edf6ef;border-radius:14px;padding:10px;white-space:nowrap}
+#assistant .primary{background:#10634e;color:white}
+#assistant .review{border:1px solid #9bc7b3;line-height:1.9;font-weight:600}
+#assistant .review button{margin:12px 6px 0 0}
+#assistant .review button:first-of-type{display:block}
+#assistant input{flex:1;min-width:0;border:none;background:#f5f6f4;border-radius:14px;font-size:16px;padding:12px}
+#assistant .chips{overflow:auto;margin-bottom:12px;scrollbar-width:thin}
+#assistant img{display:block;width:100%;max-height:240px;object-fit:contain}
+#assistant small{display:block;color:#557163;text-align:center;margin-top:10px}
+#yz-demo .add{touch-action:none;user-select:none;-webkit-touch-callout:none}
+@media(max-width:500px){#assistant{border-radius:0}}
+</style></head>
+<body>
+<main class="showroom">
+<section class="intro">
+<div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#135c4b"/><path d="M13 11H35V25L25 36H13Z" fill="#f6f7e9"/><path d="M23 36Q22 23 37 22Q37 36 23 36" fill="#badf8f"/><path d="M17 17h12m-12 5h6" stroke="#135c4b" stroke-width="2" stroke-linecap="round"/></svg>一页账<span class="tagver">ANDROID　设计预览</span></div>
+<h1>记下每笔收支，<br>看清钱花在哪儿。</h1>
+<p>这是一个可以操作的手机原型。选择下面的场景，或直接在右侧试记一笔。</p>
+<button class="jump" id="launch"><span class="num">01</span><span class="t"><strong>短按手记，长按唤起助手</strong><small>点这里体验对话记账、识图示例和撤销。</small></span><span>↗</span></button>
+<button class="jump" data-guide="stats"><span class="num">02</span><span class="t"><strong>看本月支出去向</strong><small>点分类排行，可以逐笔核对金额。</small></span><span>↗</span></button>
+<button class="jump" data-guide="budget"><span class="num">03</span><span class="t"><strong>看看预算还剩多少</strong><small>月总预算和餐饮预算分开看。</small></span><span>↗</span></button>
+<button class="jump" data-guide="refund"><span class="num">04</span><span class="t"><strong>查一笔跨月退款</strong><small>从 12 月到账的退款回到 11 月原单。</small></span><span>↗</span></button>
+<p class="foot">演示日期为 2026 年 12 月 18 日。账单均为虚构，刷新即重置，不保存输入，请勿填写真实信息。<br><button class="reset" data-guide="reset">重置演示</button></p>
+</section>
+<div class="mobar">长按记一笔打开助手 · 刷新重置<button data-guide="reset">重置</button></div>
+<div class="device">
+<div id="yz-demo" lang="zh-CN" aria-label="一页账手机设计预览">
+<style>
+#yz-demo{color-scheme:light dark;--ink:light-dark(#172f29,#edf5f0);--sub:light-dark(#5c7068,#adbbb5);--mint:light-dark(#e1f1e7,#204739);--action:light-dark(#135c4b,#abe8c9);--acc:light-dark(#135c4b,#acf0c2);--inv:light-dark(#fff,#132a21);--paper:light-dark(#fff,#1e302a);--bg:light-dark(#f6f7f2,#14211e);--line:light-dark(#e6eae5,#32453f);--red:light-dark(#ac482a,#ffab8a);--hot:light-dark(#fff0e4,#512e21);--br:20px;--brand:#135c4b;--v:#bde796;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;text-align:left;font:14px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;width:100%;position:relative;isolation:isolate;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+#yz-demo *{box-sizing:border-box}
+#yz-demo [hidden]{display:none!important}
+#yz-demo svg{display:block;flex-shrink:0}
+#yz-demo h2,#yz-demo h3,#yz-demo p{margin:0;font:inherit;color:inherit}
+#yz-demo h2{font-size:21px;line-height:1.3;font-weight:700;letter-spacing:-.5px}
+#yz-demo h3{font-size:16px;font-weight:650}
+#yz-demo small,#yz-demo .ysub{color:var(--sub);font-size:12px}
+#yz-demo button,#yz-demo input,#yz-demo select{font:inherit;color:inherit;min-width:0;max-width:100%;line-height:1.4}
+#yz-demo button{border:0;background:none;padding:0;margin:0;text-align:inherit;cursor:pointer;display:flex;gap:5px;align-items:center;justify-content:center}
+#yz-demo button:not(:disabled):active{opacity:.74}
+#yz-demo button:disabled{opacity:.42;cursor:default}
+#yz-demo input,#yz-demo select{border:1px solid var(--line);background:var(--paper);padding:10px;border-radius:12px;font-size:16px;min-height:46px}
+#yz-demo label{display:grid;gap:6px}
+#yz-demo .yr{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#yz-demo .stack{display:grid;gap:12px}
+#yz-demo .left{justify-content:flex-start}
+#yz-demo .yscreen{flex:1;padding:16px 16px 20px;min-width:0}
+#yz-demo .yhead{min-height:48px;margin:0 0 10px}
+#yz-demo .logo{width:30px;height:30px}
+#yz-demo .yb{font-weight:650}
+#yz-demo .yicon{width:44px;height:44px;border-radius:50%;background:var(--paper)}
+#yz-demo .chip{font-size:13px;padding:0 14px;min-height:44px;background:var(--paper);color:var(--ink);border-radius:22px;font-weight:600}
+#yz-demo .accent{color:var(--action);font-weight:600}
+#yz-demo .yerr{color:var(--red);font-size:13px}
+#yz-demo .ycta{background:var(--action);color:var(--inv);border-radius:15px;font-weight:650;min-height:50px;font-size:16px;text-align:center;padding:10px 16px}
+#yz-demo .block{width:100%}
+#yz-demo .ypanel{padding:16px;background:var(--paper);border-radius:var(--br)}
+#yz-demo .hero{position:relative;isolation:isolate;padding:20px 20px 18px;background:var(--brand);border-radius:calc(var(--br) + 3px);color:#fff;overflow:hidden}
+#yz-demo .hero .scene{position:absolute;z-index:-1;right:0;bottom:0;width:100%;height:100%;pointer-events:none}
+#yz-demo .hero .label{color:#d5f1e2;font-size:13px}
+#yz-demo .hero .main{display:flex;font-size:clamp(26px,8.7vw,36px);font-weight:630;line-height:1.28;letter-spacing:-1px;gap:6px;align-items:baseline;margin:5px 0 16px;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+#yz-demo .hero .main span:first-child{font-size:.64em;letter-spacing:0}
+#yz-demo .hero .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#yz-demo .hero .pair button{display:block;min-height:46px;text-align:left}
+#yz-demo .hero .pair strong{display:block;font-size:18px;margin-top:1px;letter-spacing:-.4px;font-weight:620}
+#yz-demo .hero .footn{color:#dcf1e8;font-size:12px;margin-top:9px}
+#yz-demo .meter{height:7px;border-radius:99px;position:relative;background:var(--line);overflow:hidden;margin:11px 0 7px;width:100%}
+#yz-demo .meter i{display:block;border-radius:99px;height:100%;background:light-dark(#2c896e,#83cca9)}
+#yz-demo .meter.near i{background:#db8f48}
+#yz-demo .ybudget{display:block;width:100%;margin-top:12px;text-align:left}
+#yz-demo .ybudget .hint{font-size:13px;color:var(--sub)}
+#yz-demo .ybudget strong{font-size:16px;font-weight:650}
+#yz-demo .ysection{margin:17px 2px 7px;min-height:33px}
+#yz-demo .link{font-size:13px;min-height:40px;color:var(--action);font-weight:550}
+#yz-demo .yday{font-size:12px;color:var(--sub);margin:9px 3px 8px}
+#yz-demo .list{padding:0 14px}
+#yz-demo .bill{width:100%;gap:12px;min-height:63px;padding:9px 0;text-align:left}
+#yz-demo .bill+.bill{border-top:1px solid var(--line)}
+#yz-demo .bill .bt{flex:1;min-width:0}
+#yz-demo .bt strong{font-size:14px;font-weight:600;display:block}
+#yz-demo .bt small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:2px}
+#yz-demo .sym{display:inline-flex;justify-content:center;align-items:center;width:38px;height:38px;border-radius:13px;flex-shrink:0;background:var(--mint);color:var(--action)}
+#yz-demo .amt{font-size:16px;font-weight:630;letter-spacing:-.25px}
+#yz-demo .pos{color:var(--action)}
+#yz-demo .refund{color:var(--red)}
+#yz-demo .navrow{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px max(8px, env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}
+#yz-demo .navrow button{flex-direction:column;gap:4px;min-height:55px;color:var(--sub);font-size:11.5px;line-height:1.25}
+#yz-demo .navrow button[aria-current=page]{color:var(--action);font-weight:700}
+#yz-demo .navrow .add{position:relative;color:var(--action);font-weight:650}
+#yz-demo .add span{width:49px;height:42px;margin-top:-8px;display:grid;place-items:center;background:var(--action);color:var(--inv);border-radius:16px}
+#yz-demo .notice{position:absolute;bottom:83px;left:50%;transform:translateX(-50%);background:light-dark(#163d34,#e5fcf2);color:light-dark(white,#1b392e);padding:10px 15px;font-size:13px;border-radius:24px;max-width:92%;width:max-content;z-index:3;pointer-events:none}
+#yz-demo .notice:empty{display:none}
+#yz-demo .tabs{display:flex;padding:4px;border-radius:15px;background:light-dark(#e8ece6,#253b32);align-items:stretch;margin-bottom:14px;gap:2px}
+#yz-demo .tabs button{flex:1;padding:8px 3px;color:var(--sub);font-size:14px;border-radius:12px;min-height:38px}
+#yz-demo .tabs button[aria-pressed=true]{color:var(--ink);background:var(--paper);font-weight:650;box-shadow:0 2px 4px #14342a0d}
+#yz-demo .money{display:flex;align-items:baseline;gap:9px;padding:10px 2px 13px;justify-content:flex-end;font-size:36px;font-weight:650;letter-spacing:-1px}
+#yz-demo .money small{font-size:19px}
+#yz-demo .money input{width:100%;text-align:right;font-size:inherit;min-width:0;border:0;background:transparent;font-weight:inherit;padding:0;letter-spacing:-1px}
+#yz-demo .quads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 4px}
+#yz-demo .quads button{border-radius:13px;display:flex;align-items:center;flex-direction:column;gap:5px;min-height:57px;font-size:12px;color:var(--sub);min-width:0;position:relative}
+#yz-demo .quads button[aria-pressed=true]{color:var(--action);font-weight:700}
+#yz-demo .quads button[aria-pressed=true] .sym{outline:2px solid var(--action);outline-offset:2px}
+#yz-demo .quads button[aria-pressed=true]::after{content:"✓";border-radius:50%;background:var(--action);color:var(--inv);font-size:10px;width:16px;height:16px;line-height:16px;top:-2px;right:calc(50% - 26px);text-align:center;position:absolute}
+#yz-demo .lilgroup{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#yz-demo .lilgroup select,#yz-demo .lilgroup input{flex:1 1 108px;font-size:14px}
+#yz-demo .numkeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#yz-demo .numkeys button{background:var(--paper);font-size:21px;min-height:49px;border-radius:13px;font-weight:550}
+#yz-demo .numkeys button.ycta{grid-column:4;grid-row:2/5;min-height:49px;background:var(--action);font-size:17px;color:var(--inv);padding:8px}
+#yz-demo .numkeys button.zero{grid-column:1/3}
+#yz-demo .line{padding:11px 0;min-height:46px;border-bottom:1px solid var(--line);font-size:14px}
+#yz-demo .line:last-child{border-bottom:none}
+#yz-demo .dtxt{font-size:14px;color:var(--sub);line-height:1.8}
+#yz-demo .large{font-size:28px;font-weight:650;letter-spacing:-.7px}
+#yz-demo .pair2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#yz-demo .pair2 .v{font-size:19px;font-weight:650;letter-spacing:-.4px}
+#yz-demo .pair2 button{display:block;min-height:47px;text-align:left}
+#yz-demo .rankline{justify-content:flex-start;gap:11px;width:100%;min-height:55px;text-align:left}
+#yz-demo .rankline .space{flex:1;min-width:0}
+#yz-demo .rankline .meter{height:6px;margin:6px 0 0;display:flex}
+#yz-demo .rankline .meter.diverge{background:linear-gradient(90deg,var(--line) 49.6%,var(--sub) 49.6%,var(--sub) 50.4%,var(--line) 50.4%)}
+#yz-demo .rankline .amt{font-size:14px}
+#yz-demo .rankline .sym{width:34px;height:34px;border-radius:12px}
+#yz-demo button.banner,#yz-demo .banner{padding:12px 15px;border-radius:15px;background:var(--mint);color:var(--action);font-size:13px}
+#yz-demo .warn{background:var(--hot);color:var(--red)}
+#yz-demo .yplot{width:100%;margin-top:12px}
+#yz-demo .yempty{text-align:center;color:var(--sub);padding:26px 8px}
+#yz-demo .yempty svg{margin:0 auto 10px}
+#yz-demo .legend{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:12px}
+#yz-demo .legend i{width:14px;height:3px;display:inline-block}
+#yz-demo .toggle{color:var(--action);min-height:40px}
+#yz-demo .statmoney{font-size:20px;font-weight:650;line-height:1.4;margin-top:6px}
+#yz-demo .redbutton{color:var(--red);font-size:14px;min-height:48px}
+#yz-demo .center{text-align:center}
+#yz-demo .center .sym{margin:auto;width:54px;height:54px;border-radius:19px}
+#yz-demo .errorline:empty{display:none}
+#yz-demo .errorline{color:var(--red);font-size:13px}
+#yz-demo .mini{font-size:12px;padding:4px 8px;border-radius:8px;background:var(--mint);color:var(--action)}
+#yz-demo .mini.warn{background:var(--hot);color:var(--red)}
+@media(max-width:365px){#yz-demo .yscreen{padding:10px 11px 16px}#yz-demo .ypanel{padding:12px}#yz-demo .list{padding:0 10px}#yz-demo .hero{padding:15px}#yz-demo .statmoney{font-size:18px}#yz-demo .money{font-size:30px}#yz-demo .amt{font-size:15px}#yz-demo .yr{gap:6px}#yz-demo .numkeys{gap:5px}}
+#yz-demo .yinputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#yz-demo #yz-note{grid-column:1/-1;width:100%;min-width:0}
+#yz-demo .yinputs.solo{grid-template-columns:1fr}
+#yz-demo #yz-date,#yz-demo #yz-method{padding:8px 6px;font-size:14px;width:100%;max-width:100%}
+#yz-demo .money input{border-radius:0}
+#yz-demo #yz-form .tabs button{min-height:40px}
+#yz-demo .yicon{min-height:46px;min-width:46px}
+#yz-demo .tabs button{min-height:40px}
+#yz-demo .simhead{display:grid;grid-template-columns:1fr;gap:10px}
+#yz-demo .errorline:not(:empty){border-radius:10px;background:var(--hot);font-weight:600;padding:6px 9px}
+#yz-demo #yz-form{display:flex;flex-direction:column;min-height:100%}
+#yz-demo #yz-form>*{flex-shrink:0}
+#yz-demo #yz-form .numkeys{margin-top:auto}
+@media(min-height:700px){
+ #yz-demo #yz-form .numkeys{grid-template-rows:repeat(4,minmax(49px,1fr));flex:1 0 217px;max-height:265px}
+}
+@media(max-height:840px),(min-width:871px) and (max-height:898px){
+ #yz-demo .yscreen:has(#yz-form){padding:12px}
+ #yz-demo #yz-form{gap:10px}
+ #yz-demo .simhead.two{grid-template-columns:46px 1fr;align-items:center}
+ #yz-demo .simhead.two h3,#yz-demo .simhead.two .align{display:none}
+ #yz-demo #yz-form .money{padding:0 2px 11px}
+ #yz-demo #yz-form .ypanel{padding:13px}
+ #yz-demo #yz-form .quads{grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 2px}
+ #yz-demo #yz-form .quads button{min-height:55px;gap:4px}
+}
+@media(min-height:775px) and (max-height:840px){
+ #yz-demo #yz-form .quads{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-height:730px){
+ #yz-demo .yscreen:has(#yz-form){padding:8px 10px 10px}
+ #yz-demo #yz-form .money{font-size:28px;padding:0 2px 6px}
+ #yz-demo #yz-form .ypanel{padding:9px}
+ #yz-demo #yz-form .quads{gap:6px 2px}
+ #yz-demo #yz-form .numkeys{gap:5px}
+ #yz-demo #yz-form .numkeys button{min-height:48px}
+ #yz-demo #yz-form .sym{width:34px;height:34px;border-radius:11px}
+ #yz-demo #yz-form{gap:8px}
+ #yz-demo #yz-form .quads button{min-height:54px;gap:3px}
+ #yz-demo .yinputs{gap:7px}
+}
+@media(max-height:664px){
+ #yz-demo .yinputs{grid-template-columns:1fr 1fr 1fr}
+ #yz-demo .yinputs.solo{grid-template-columns:1fr 1fr}
+ #yz-demo #yz-note{grid-column:auto;font-size:14px}
+ #yz-demo #yz-date,#yz-demo #yz-method{font-size:13px}
+ #yz-demo #yz-form{gap:6px}
+}
+</style>
+<div class="yscreen"></div>
+<nav class="navrow" aria-label="主导航"></nav>
+<div class="notice" role="status" aria-live="polite"></div>
+</div>
+<script>
+// Synchronous, in-memory port. Only the host can issue confirmation tokens.
+function ledgerAgent(read, write, today, clock = Date.now) {
+  let pending, last, readonly = false
+  const snapshot = () => JSON.stringify(read())
+  const fail = message => ({message})
+  const fen = raw => {
+    const [whole, fraction = ''] = raw.split('.')
+    return Number(whole)*100 + Number(fraction.padEnd(2,'0'))
+  }
+  const categories = [
+    [/晚餐|早餐|午餐|餐饮|咖啡|吃饭/, 'food'],
+    [/地铁|交通|打车/, 'transit'], [/工资/, 'salary'],
+    [/兼职|稿费/, 'part'], [/购物/, 'shopping']
+  ]
+  function preview(text) {
+    pending = null
+    const data = read()
+    const month = today.slice(0,7)
+    const foodPlan = data.budgets.find(b=>b.month===month && b.categoryId==='food')
+    const food = data.entries.reduce((sum,r)=>{
+      const source = r.kind==='refund' ? data.entries.find(e=>e.id===r.originalId) : r
+      if(!r.date.startsWith(month) || source?.categoryId!=='food') return sum
+      return sum + (r.kind==='refund' ? -r.amountFen : r.amountFen)
+    },0)
+    if (/^(这个?月|本月)(吃饭|餐饮)(花了多少|还剩多少|花了多少钱)[？?]?$/.test(text))
+      return {food,remaining:foodPlan ? foodPlan.limitFen-food : null}
+    if(readonly) return fail('只读模式，账本未改动。')
+    // Full matches prevent negations, mixed requests and unsupported actions.
+    const amount = '([0-9]{1,8}(?:[.][0-9]{1,2})?)'
+    const budget = text.match(new RegExp('^(?:这个月|本月)?餐饮预算改(?:成|为|到)'+amount+'元?$'))
+    const edit = text.match(new RegExp('^刚才那笔(?:改成|改为|是)'+amount+'元?[，,]?(?:用的)?(支付宝|微信|现金)?$'))
+    const add = text.match(new RegExp('^(?:记一笔[，,]?)?(今天|昨天)?(晚餐|早餐|午餐|吃饭|咖啡|餐饮|地铁|打车|交通|工资|兼职|稿费|购物)(微信|支付宝|现金)?(付了|花了|到账|收入|支出)?'+amount+'元?$'))
+    if(!budget && !edit && !add) return fail('没有记账。请参考示例，说明一笔交易的分类和数字金额。')
+    const amountFen = fen((budget||edit)?.[1] || add[5])
+    if(!amountFen) return fail('金额必须大于零。')
+    const next = structuredClone(data)
+    const method = s=>({'微信':'wechat','支付宝':'alipay','现金':'cash'}[s])
+    let row, title, before, duplicate=false
+    if(budget){
+      const plan = next.budgets.find(b=>b.month===month && b.categoryId==='food')
+      if(!plan) return fail('请先在月预算中设置餐饮限额。')
+      before=plan.limitFen
+      plan.limitFen=amountFen
+      title='调整本月餐饮预算'
+    } else if(edit){
+      if(!last?.id || last.after!==snapshot()) return fail('无法确定刚才的记录，请从明细中核对。')
+      row=next.entries.find(r=>r.id===last.id)
+      before=row.amountFen
+      row.amountFen=amountFen
+      row.method=method(edit[2]) || row.method
+      title='更正'+row.note
+    } else {
+      const [,when,note,channel,verb]=add
+      const categoryId=categories.find(([pattern])=>pattern.test(note))[1]
+      const cat=data.categories.find(c=>c.id===categoryId && c.active)
+      if(!cat || (verb && (cat.kind==='income')!==/到账|收入/.test(verb))) return fail('收支方向与分类不匹配，请核对。')
+      const date=when==='昨天'?new Date(Date.parse(today)-86400000).toISOString().slice(0,10):today
+      const seq=Math.max(0,...data.entries.map(e=>e.seq))+1
+      row={id:'a'+seq,seq,kind:cat.kind,categoryId,note,amountFen,date,method:method(channel)||data.settings.defaultMethod}
+      next.entries.push(row)
+      title=(row.kind==='income'?'收入 · ':'支出 · ')+cat.name+' · '+note
+    }
+    if(row) duplicate=data.entries.some(r=>r.id!==row.id && r.date===row.date && r.amountFen===row.amountFen && r.kind===row.kind)
+    const token=Symbol()
+    pending={token,at:clock(),base:snapshot(),next,id:row?.id}
+    return {token,title,before,amountFen,date:row?.date||month,method:row?.method,duplicate}
+  }
+  function commit(token) {
+    const p=pending
+    pending=null
+    if(readonly || !p || token!==p.token || clock()-p.at>=120000 || snapshot()!==p.base) return false
+    write(p.next)
+    last={after:snapshot(),base:p.base,id:p.id,at:clock()}
+    return true
+  }
+  function undo(){
+    pending=null
+    if(readonly || !last || snapshot()!==last.after || clock()-last.at>=86400000) return false
+    write(JSON.parse(last.base))
+    last=null
+    return true
+  }
+  return {preview,commit,undo,mode(value){readonly=value;pending=null},close(){pending=last=null}}
+}
+if(typeof module!=='undefined') module.exports=ledgerAgent
+
+function mountAssistant({root,nav,engine,methods,yuan,refresh}){
+  const panel=document.createElement('dialog')
+  panel.id='assistant'
+  panel.innerHTML=`
+    <header><button id="exit">‹ 返回</button><strong>记账助手</strong><select aria-label="权限"><option>逐笔确认</option><option>只读</option></select></header>
+    <section aria-live="polite"></section>
+    <footer>
+      <div class="chips"></div>
+      <form><label title="选择图片">＋<input type="file" accept="image/png,image/jpeg,image/webp" hidden></label>
+      <input name="ask" autocomplete="off" placeholder="例如，晚餐微信付了36.5" maxlength="120" aria-label="记账请求">
+      <button class="primary">发送</button></form>
+      <small>本机规则演示 · 虚构样账 · 退出会话清空对话</small>
+    </footer>`
+  document.body.append(panel)
+  const log=panel.querySelector('section'),form=panel.querySelector('form')
+  const field=form.elements.ask, picker=form.querySelector('[type=file]')
+  let url,card
+  function clear(){
+    card?.remove()
+    card=null
+    engine.close()
+    log.replaceChildren()
+    form.reset()
+    if(url) URL.revokeObjectURL(url)
+    url=null
+  }
+  function bubble(text,cls=''){
+    const node=document.createElement('div')
+    node.className='bubble '+cls
+    node.textContent=text
+    log.append(node)
+    log.scrollTop=log.scrollHeight
+    return node
+  }
+  function button(parent,label,click,cls=''){
+    const el=document.createElement('button')
+    el.type='button'
+    el.textContent=label
+    el.className=cls
+    el.onclick=click
+    parent.append(el)
+  }
+  function open(){
+    if(panel.open)return
+    clear()
+    panel.showModal()
+    bubble('12 月 18 日   /   本机演示\n\n可以帮你记收支、改刚才那笔，或查餐饮预算。点下方例句试试。')
+  }
+  panel.querySelector('#exit').onclick=()=>panel.close()
+  panel.onclose=clear
+  panel.querySelector('select').onchange=e=>{
+    engine.mode(e.target.selectedIndex===1)
+    card?.remove()
+    bubble('已切换至'+e.target.value+'，旧确认已失效。')
+  }
+  function submit(text,sample=false){
+    if(!text)return
+    card?.remove()
+    bubble(text,'mine')
+    const p=engine.preview(text)
+    if(p.message)return bubble(p.message)
+    if(p.food!==undefined)return bubble('本月餐饮 '+yuan(p.food)+'\n'+(p.remaining===null?'未设置预算':'预算剩余 '+yuan(p.remaining)))
+    const detail=p.date+'  '+(methods[p.method]||'')+'\n'+p.title+'\n'+(p.before?yuan(p.before)+' → ':'')+yuan(p.amountFen)
+    card=bubble((sample?'示例小票  /  模拟识别\n原价 29.60 − 优惠 6.00\n':'')+detail+(p.duplicate?'\n发现同日同额流水，请核实。':''),'review')
+    button(card,'取消',()=>{card.remove();engine.preview('');bubble('已取消，未写入。')})
+    button(card,p.duplicate?'确认另记或修改':'确认保存',()=>{
+      card.remove()
+      if(!engine.commit(p.token))return bubble('未保存。确认已过期或账本有变化，请重新发送。')
+      refresh()
+      const receipt=bubble('✓ 已保存\n'+detail,'review')
+      log.querySelectorAll('button').forEach(el=>el.remove())
+      button(receipt,'撤销这次操作',()=>{
+        if(!confirm('确认撤销刚才的修改？'))return
+        card?.remove()
+        if(!engine.undo())return bubble('无法撤销，请核对权限与当前记录。')
+        receipt.remove()
+        refresh()
+        bubble('已撤销，统计已更新。')
+      })
+    },'primary')
+    log.scrollTop=log.scrollHeight
+  }
+  form.onsubmit=e=>{e.preventDefault();submit(field.value.trim());field.value=''}
+  const chips=panel.querySelector('.chips')
+  for(const text of ['晚餐微信付了36.50','刚才那笔是26.50，用的支付宝','本月餐饮还剩多少','餐饮预算改成800元','兼职到账600']){
+    button(chips,text,()=>{field.value=text;field.focus()})
+  }
+  button(chips,'示例小票',()=>submit('晚餐微信付了23.60',true))
+  chips.prepend(chips.lastChild)
+  picker.onchange=()=>{
+    const file=picker.files[0]
+    if(!file)return
+    picker.value=''
+    card?.remove()
+    engine.preview('')
+    if(file.size>10000000||!['image/png','image/jpeg','image/webp'].includes(file.type))return bubble('请选择 10 MB 内的 PNG、JPEG 或 WebP。')
+    if(url) URL.revokeObjectURL(url)
+    log.querySelector('img')?.remove()
+    const img=document.createElement('img')
+    img.onerror=()=>{if(panel.open && img.isConnected)bubble('图片无法读取，账本未更改。')}
+    img.src=url=URL.createObjectURL(file)
+    bubble('仅本地预览，尚未接入 OCR。请对照图片输入分类和实付金额。').append(img)
+    img.onload=()=>log.scrollTop=log.scrollHeight
+  }
+  const add='[data-act="tab:add"]'
+  let timer,held=false
+  nav.onpointerdown=e=>{
+    clearTimeout(timer)
+    held=false
+    if(e.isPrimary && e.button===0 && e.target.closest(add))
+      timer=setTimeout(()=>{held=true;open()},550)
+  }
+  for(const type of ['pointerup','pointercancel','pointerleave'])
+    nav.addEventListener(type,()=>clearTimeout(timer))
+  nav.oncontextmenu=e=>{if(e.target.closest(add))e.preventDefault()}
+  root.addEventListener('click',e=>{
+    if(e.target.closest('[data-act="assistant"]')){e.stopImmediatePropagation();open()}
+    if(held && e.target.closest(add)){e.stopImmediatePropagation();held=false}
+  },true)
+  document.querySelector('#launch').onclick=open
+  document.addEventListener('visibilitychange',()=>{if(document.hidden && panel.open)panel.close()})
+}
+
+(()=>{
+const root=document.getElementById('yz-demo'),page=root.querySelector('.yscreen'),nav=root.querySelector('.navrow'),toast=root.querySelector('.notice');
+const seed={"format":"yiyezhang","version":1,"currency":"CNY","exportedAt":"2026-12-18T09:00:00Z","settings":{"defaultMethod":"none"},"categories":[{"id":"food","kind":"expense","name":"餐饮","icon":"meal","color":"#D17C49","position":1,"active":true},{"id":"transit","kind":"expense","name":"交通","icon":"ride","color":"#4A82B4","position":2,"active":true},{"id":"shopping","kind":"expense","name":"购物","icon":"bag","color":"#9970AD","position":3,"active":true},{"id":"home","kind":"expense","name":"居住","icon":"house","color":"#25806D","position":4,"active":true},{"id":"fun","kind":"expense","name":"娱乐","icon":"play","color":"#B98A19","position":5,"active":true},{"id":"med","kind":"expense","name":"医疗","icon":"health","color":"#C85B60","position":6,"active":true},{"id":"edu","kind":"expense","name":"学习","icon":"book","color":"#478C9B","position":7,"active":true},{"id":"favor","kind":"expense","name":"人情","icon":"gift","color":"#C86A81","position":8,"active":true},{"id":"misc","kind":"expense","name":"其他支出","icon":"more","color":"#677B7A","position":9,"active":true},{"id":"salary","kind":"income","name":"工资","icon":"salary","color":"#25806D","position":1,"active":true},{"id":"part","kind":"income","name":"兼职","icon":"work","color":"#4A82B4","position":2,"active":true},{"id":"bonus","kind":"income","name":"奖金","icon":"bonus","color":"#B98A19","position":3,"active":true},{"id":"invest","kind":"income","name":"理财","icon":"growth","color":"#9970AD","position":4,"active":true},{"id":"gift","kind":"income","name":"礼金","icon":"gift","color":"#C86A81","position":5,"active":true},{"id":"other","kind":"income","name":"其他收入","icon":"more","color":"#677B7A","position":6,"active":true}],"entries":[{"id":"e01","seq":1,"kind":"expense","date":"2026-11-28","amountFen":12000,"note":"退货的背包","categoryId":"shopping","method":"alipay"},{"id":"e02","seq":2,"kind":"expense","date":"2026-12-01","amountFen":240000,"note":"十二月房租","categoryId":"home","method":"bank"},{"id":"e03","seq":3,"kind":"refund","date":"2026-12-02","amountFen":12000,"note":"背包退货","originalId":"e01"},{"id":"e04","seq":4,"kind":"expense","date":"2026-12-03","amountFen":6000,"note":"晚餐","categoryId":"food","method":"wechat"},{"id":"e05","seq":5,"kind":"expense","date":"2026-12-04","amountFen":39900,"note":"冬季外套","categoryId":"shopping","method":"alipay"},{"id":"e06","seq":6,"kind":"income","date":"2026-12-05","amountFen":1000000,"note":"十二月工资","categoryId":"salary","method":"bank"},{"id":"e07","seq":7,"kind":"expense","date":"2026-12-05","amountFen":10000,"note":"城际车票","categoryId":"transit","method":"alipay"},{"id":"e08","seq":8,"kind":"expense","date":"2026-12-06","amountFen":12600,"note":"周末采购","categoryId":"food","method":"alipay"},{"id":"e09","seq":9,"kind":"transfer","date":"2026-12-07","amountFen":150000,"note":"备用金","from":"工资卡","to":"微信零钱"},{"id":"e10","seq":10,"kind":"expense","date":"2026-12-08","amountFen":9800,"note":"电影票","categoryId":"fun","method":"alipay"},{"id":"e11","seq":11,"kind":"expense","date":"2026-12-09","amountFen":18500,"note":"家庭聚餐","categoryId":"food","method":"wechat"},{"id":"e12","seq":12,"kind":"expense","date":"2026-12-11","amountFen":5500,"note":"午餐","categoryId":"food","method":"cash"},{"id":"e13","seq":13,"kind":"expense","date":"2026-12-12","amountFen":3200,"note":"打车","categoryId":"transit","method":"wechat"},{"id":"e14","seq":14,"kind":"expense","date":"2026-12-13","amountFen":6450,"note":"药店","categoryId":"med","method":"none"},{"id":"e15","seq":15,"kind":"expense","date":"2026-12-15","amountFen":16800,"note":"买菜","categoryId":"food","method":"alipay"},{"id":"e16","seq":16,"kind":"refund","date":"2026-12-16","amountFen":10000,"note":"外套部分退款","originalId":"e05"},{"id":"e17","seq":17,"kind":"expense","date":"2026-12-17","amountFen":18600,"note":"朋友聚餐","categoryId":"food","method":"wechat"},{"id":"e18","seq":18,"kind":"income","date":"2026-12-17","amountFen":60000,"note":"插画稿费","categoryId":"part","method":"bank"},{"id":"e19","seq":19,"kind":"expense","date":"2026-12-18","amountFen":1250,"note":"早餐","categoryId":"food","method":"alipay"},{"id":"e20","seq":20,"kind":"expense","date":"2026-12-18","amountFen":600,"note":"地铁","categoryId":"transit","method":"alipay"},{"id":"e21","seq":21,"kind":"expense","date":"2026-12-18","amountFen":2800,"note":"工作午餐","categoryId":"food","method":"wechat"}],"budgets":[{"month":"2026-11","categoryId":null,"limitFen":450000},{"month":"2026-11","categoryId":"transit","limitFen":30000},{"month":"2026-11","categoryId":"food","limitFen":90000},{"month":"2026-12","categoryId":null,"limitFen":500000},{"month":"2026-12","categoryId":"food","limitFen":100000}]};
+const today='2026-12-18';
+const methods={none:'未指定',wechat:'微信',alipay:'支付宝',bank:'银行卡',cash:'现金',other:'其他'};
+const kindName={income:'收入',expense:'支出',refund:'退款',transfer:'转账'};
+const paths={
+home:'M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
+list:'M5 3h14v18l-3.5-2L12 21l-3.5-2L5 21ZM8.5 8H16m-7.5 4H16',
+add:'M12 4v16M4 12h16',
+stats:'M4 20V12m8 8V4m8 16V8',
+mine:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a8 5 0 0 1 16 0v2Z',
+left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',down:'m6 9 6 6 6-6',
+close:'m6 6 12 12M6 18 18 6',cal:'M4 5H20V21H4ZM4 10H20M8 3V7M16 3V7',
+del:'M9 5H21V19H9L2 12ZM11 9l6 6m0-6-6 6',search:'M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM16 16l5 5',
+meal:'M4 3v6a3 3 0 0 0 6 0V3M7 3v18M19 21V3c-3 2-4 5-4 11h4',
+ride:'M5 15V6q0-3 7-3t7 3v9q0 3-3 3H8q-3 0-3-3ZM5 11h14M9 18l-3 3m9-3 3 3M9 14.5h.1m5.8 0h.1',
+bag:'M5 7h14l2 14H3ZM9 9V6a3 3 0 0 1 6 0v3',
+house:'M2 11l10-8 10 8M5 10v11h14V10M10 21v-7h4v7',
+play:'M4 4H20V20H4ZM10 9l5 3-5 3ZM4 8h2M4 16h2m12 0h2M18 8h2',
+health:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+book:'M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v14',
+gift:'M4 10v11h16V10M3 6h18v4H3ZM12 6v15M12 6C5 6 6 1 9 2q2 .4 3 4c1-3 2-4 3-4 3 0 4 4-3 4Z',
+more:'M4 12h1m6.5 0h1m6.5 0h1',
+salary:'M3 7h18v13H3ZM9 7V4h6v3M3 12q9 4 18 0M12 13v3',
+work:'m5 15 11-11 4 4L9 19l-6 2ZM14 6l4 4',
+bonus:'m12 3 2.8 5.8 6.3.9-4.5 4.4 1 6.3-5.6-3-5.6 3 1-6.3L3 9.7l6.2-.9Z',
+growth:'M3 19l7-7 4 4 7-10M14 6h7v7',
+transfer:'M3 7h18m-5-4 5 4-5 4M21 17H3m5 4-5-4 5-4',
+refund:'M9 4 3 10l6 6M3 10h11a5 5 0 0 1 0 10h-2',
+wallet:'M20 9V6H5a2 2 0 0 0-2 2v10q0 2 2 2h15v-4M4 6l13-3v3m-2 5h6v4h-6a2 2 0 1 1 0-4Z',
+tag:'M3 4H12L21 13 13 21 3 11ZM8 8h.3'
+};
+const icon=(name,n=20)=>`<svg aria-hidden="true" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name==='stats'?3:1.85}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]||paths.tag}"/></svg>`;
+const logo=`<svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#135c4b"/><path d="M13 11H35V25L25 36H13Z" fill="#f6f7e9"/><path d="M23 36Q22 23 37 22Q37 36 23 36" fill="#badf8f"/><path d="M17 17h12m-12 5h6" stroke="#135c4b" stroke-width="2" stroke-linecap="round"/></svg>`;
+const scene=`<svg class="scene" viewBox="0 0 348 192" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<circle cx="293" cy="43" r="22" fill="#e4efa2"/>
+<path d="M213 96Q243 56 267 65T307 53T354 39V200H187Z" fill="#43846a"/>
+<path d="M90 138C180 112 188 67 232 83S296 118 352 66V200H30Z" fill="#28745d"/>
+<path d="M228 150Q259 85 348 87V192H181Z" fill="#6a9d77"/>
+<path d="M0 140Q112 116 169 136C239 160 253 103 348 113V192H0Z" fill="#23684f"/>
+<path d="M0 122Q115 103 179 147T352 135V198H0Z" fill="#105342"/>
+<path d="M244 47q5-3 9 2 1-6 8-6m-25-8q4-2 6 1 2-4 5-4" fill="none" stroke="#d4ebc3" stroke-width="1.4" stroke-linecap="round"/>
+<path d="M294 100l13-10 12 10v12h-25Z" fill="#e8ebc2"/><path d="M291 101l16-13 15 13" stroke="#143f36" stroke-width="3" fill="none"/><path d="M304 112v-8h5v8m5-19v-6h3v9" fill="#194c3b"/>
+<path d="M272 115l8-29 8 29Zm51-4 9-37 9 37Z" fill="#184f3d"/>
+<path d="M277 115Q313 107 359 116V166L254 160Z" fill="#28684d"/>
+<path d="M352 124Q312 126 280 148M353 135Q319 136 293 151M353 145Q331 146 313 154" stroke="#70a887" stroke-width="1.2" fill="none"/>
+<path d="M0 148Q114 110 207 153T355 143V201H0Z" fill="#104f40"/>
+</svg>`;
+const money=n=>Math.abs(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const yuan=n=>(n<0?'−':'')+'¥'+money(n);
+const pct=(n,b)=>b?Number((100*n/b).toFixed(2))+'%':'';
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const b=(action,html,cls='',attr='')=>`<button type="button" class="${cls}" data-act="${action}" ${attr}>${html}</button>`;
+const ib=(a,key,label)=>b(a,icon(key),'yicon',`aria-label="${label}"`);
+const section=(name,link='')=>`<div class="yr ysection"><h3>${name}</h3>${link}</div>`;
+let data,month,state,stack,form,timer;
+function reset(){data=JSON.parse(JSON.stringify(seed));month='2026-12';state={view:'home'};stack=[];form=null}
+const item=id=>data.entries.find(r=>r.id===id);
+const cat=id=>data.categories.find(c=>c.id===id);
+const orig=r=>r.kind==='refund'?item(r.originalId):r;
+const group=r=>orig(r).categoryId;
+const method=r=>methods[orig(r).method]||'';
+const label=r=>r.kind==='transfer'?'本人转账':(r.kind==='refund'?'退款 · ':'')+cat(group(r)).name;
+const symbol=c=>`<span class="sym" style="background-color:color-mix(in srgb,${c.color} 15%,var(--paper));color:light-dark(color-mix(in srgb,${c.color} 80%,#031f15),color-mix(in srgb,${c.color} 55%,#fff))">${icon(c.icon,21)}</span>`;
+const sym=r=>r.kind==='transfer'?symbol({color:'#65867F',icon:'transfer'}):symbol(cat(group(r)));
+const amount=r=>`<span class="amt ${r.kind==='income'?'pos':r.kind==='refund'?'refund':''}">${{expense:'−',income:'+',refund:'+',transfer:'↔ '}[r.kind]}${money(r.amountFen)}</span>`;
+const monthName=()=>month==='2026-12'?'12 月':'11 月';
+const period=()=>b('month',monthName()+icon('down',15),'chip','aria-label="切换月份"');
+const head=(name,right='',back=false)=>`<div class="yr yhead"><div class="yr left">${back?ib('back','left','返回'):''}<h2>${name}</h2></div>${right}</div>`;
+const dayName=s=>s===today?'今天，12 月 18 日':s==='2026-12-17'?'昨天，12 月 17 日':Number(s.slice(5,7))+' 月 '+Number(s.slice(8))+' 日';
+function rows(){return data.entries.filter(r=>r.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date)||b.seq-a.seq)}
+function totals(arr){
+ const t={income:0,expense:0,refund:0,transfer:0,cost:0,net:0};
+ for(const r of arr)t[r.kind]+=r.amountFen;
+ t.cost=t.expense-t.refund;t.net=t.income-t.cost;return t
+}
+function flow(arr,goal){return arr.filter(r=>goal==='all'||(goal==='both'?r.kind!=='transfer':goal==='cost'?['expense','refund'].includes(r.kind):r.kind===goal))}
+function back(){state=stack.pop()||{view:'home'};render()}
+function go(view,extra={}){stack.push({...state,scroll:page.scrollTop});state={view,...extra};render()}
+function tab(view){stack=[];state={view};form=null;render()}
+function notify(s){clearTimeout(timer);toast.textContent=s;timer=setTimeout(()=>toast.textContent='',2100)}
+function bills(list,whole=list){
+ if(!list.length)return `<div class="yempty">${icon('list',28)}没有符合条件的记录</div>`;
+ return [...new Set(list.map(r=>r.date))].map(d=>{
+   const part=list.filter(r=>r.date===d),full=whole.filter(r=>r.date===d),t=totals(full);
+   const info=[t.income?'收 '+money(t.income):'',t.expense||t.refund?'净支 '+(t.cost<0?'−':'')+money(t.cost):''].filter(Boolean).join('　')||'仅转账';
+   return `<div class="yr yday"><span>${dayName(d)}</span><span>${part.length===full.length?'':'全日 '}${info}</span></div><div class="ypanel list">${part.map(r=>b('show:'+r.id,sym(r)+`<span class="bt"><strong>${label(r)}</strong><small>${r.kind==='transfer'?esc(r.from)+' → '+esc(r.to):[esc(r.note),method(r)].filter(Boolean).join(' · ')}</small></span>`+amount(r),'bill')).join('')}</div>`;
+ }).join('')
+}
+function budgetInfo(p){
+ const n=totals(rows().filter(r=>!p.categoryId||group(r)===p.categoryId)).cost;
+ const u=Math.max(0,n),limit=p.limitFen,left=limit-u;
+ const status=left<0?'已超出':left===0?'已用完':u*5>=limit*4?'接近上限':'正常';
+ const meter=`<div class="meter ${status==='正常'?'':'near'}"><i style="width:${Math.min(100,u*100/limit)}%"></i></div>`;
+ return {n,u,limit,status,left,meter,hint:(left>=0?'剩余 ':'超出 ')+yuan(Math.abs(left))}
+}
+function home(){
+ const all=rows(),t=totals(all),p=data.budgets.find(x=>x.month===month&&!x.categoryId);
+ const j=p?budgetInfo(p):null;
+ return `<div class="yr yhead"><div class="yr left">${logo}<h2>一页账</h2></div>${period()}</div>
+ <div class="hero">${scene}<span class="label">${month==='2026-12'?'本月':'11 月'}结余</span>
+ ${b('filter:both',`<span>${t.net<0?'−':''}¥</span><span>${money(t.net)}</span>`,'main')}
+ <div class="pair">${b('filter:income',`<span class="label">收入</span><strong>${money(t.income)}</strong>`)}${b('filter:cost',`<span class="label">净支出</span><strong>${t.cost<0?'−':''}${money(t.cost)}</strong>`)}</div>
+ ${t.refund?`<p class="footn">已扣退款 ${yuan(t.refund)}</p>`:''}</div>
+ ${b('budget',p?`<div class="yr"><span class="yr left">${icon('wallet',18)}<span class="yb">月预算</span></span><span class="yr"><strong>${j.hint}</strong>${icon('right',15)}</span></div>${j.meter}<div class="yr hint"><span>已用 ${pct(j.u,j.limit)}</span><span>预算 ${yuan(j.limit)}</span></div>`:'设置月预算','ypanel ybudget')}
+ ${section('最近明细',b('filter:all','查看全部'+icon('right',14),'link'))}
+ ${bills(all.slice(0,5),all)}`
+}
+function ledger(){
+ const s=state,which=s.which||'all',base=flow(rows(),which).filter(r=>!s.cid||s.cid===group(r));
+ const focus=!!s.cid||stack.length>0&&which!=='all';
+ const title=s.cid?cat(s.cid).name:({both:'收支明细',cost:'净支出',income:'收入',refund:'退款',expense:'原始支出',transfer:'转账'}[which]||'明细');
+ const q=(s.query||'').toLowerCase().trim();
+ const list=base.filter(r=>[label(r),r.note,r.from,r.to].filter(Boolean).join(' ').toLowerCase().includes(q));
+ const t=totals(list);
+ return head(title,period(),stack.length>0)+`<div class="stack">
+ <label><input type="search" id="yz-query" placeholder="搜索备注、分类或转账名称" aria-label="搜索明细" value="${esc(s.query||'')}"></label>
+ ${focus?`<div class="yr"><span class="ysub">${monthName()}，${q?'匹配 '+list.length+' / '+base.length+' 笔':base.length+' 条相关记录'}</span>${b('clear','全部明细','link')}</div>`:`<div class="tabs" style="margin:0">${[['all','全部'],['cost','净支出'],['income','收入'],['transfer','转账']].map(([k,v])=>b('pick:'+k,v,'','aria-pressed="'+(k===which)+'"')).join('')}</div>`}
+ <div class="ypanel"><div class="yr"><strong>${list.length} 笔</strong><small>${t.transfer?'转账不计入收支':q?'筛选结果':monthName()+'合计'}</small></div><div class="pair2" style="margin-top:8px"><div><small>收入</small><div class="v">${yuan(t.income)}</div></div><div><small>净支出</small><div class="v">${yuan(t.cost)}</div></div></div></div>
+ </div>${bills(list)}${!list.length?b('clear','清空筛选','link block'):''}`
+}
+function budget(){
+ const plans=data.budgets.filter(p=>p.month===month);
+ return head('月预算',period(),true)+`<div class="stack">
+ ${plans.map((p,i)=>{
+ const j=budgetInfo(p),c=cat(p.categoryId),style=j.status==='正常'?'':'warn';
+ return `<div class="ypanel"><div class="yr"><div class="yr left">${c?symbol(c):icon('wallet',22)}<h3>${c?c.name:'总预算'}</h3><span class="mini ${style}">${j.status}</span></div>${b('limit:'+(p.categoryId||'total'),'调整','link')}</div>
+ <div class="ysub" style="margin-top:11px">${j.left>=0?'剩余金额':'超出金额'}</div><div class="${!i?'large':'statmoney'}">${yuan(Math.abs(j.left))}</div>${j.meter}
+ <div class="yr"><small>已用 ${pct(j.u,j.limit)}</small><small>预算 ${yuan(j.limit)}</small></div>
+ ${b(p.categoryId?'cat:'+p.categoryId:'filter:cost','查看明细　'+yuan(j.n)+icon('right',14),'link')}
+ ${j.n<0?'<small>退款多于支出，预算已用按 0 计算。</small>':''}</div>`
+ }).join('')}
+ <p class="dtxt">总预算覆盖所有分类。餐饮等分类预算单独提醒，不会额外增加可花的金额。</p></div>`
+}
+function limit(){
+ const p=data.budgets.find(r=>r.month===month&&r.categoryId===state.cid);
+ return head('调整'+(p.categoryId?cat(p.categoryId).name:'总')+'预算','',true)+`<form id="yz-limit" class="stack ypanel"><label>${monthName()}限额（元）<input inputmode="decimal" id="yz-max" maxlength="11" value="${(p.limitFen/100).toFixed(2)}"></label>
+ <div role="alert" class="errorline"></div><button type="submit" class="ycta">保存调整</button></form>`
+}
+function trend(all){
+ const days=Array.from({length:month==='2026-12'?18:30},(_,i)=>i+1);
+ const vals=days.map(i=>totals(all.filter(r=>Number(r.date.slice(8))===i)));
+ const single=!!state.expenseOnly;
+ const high=Math.max(1,...vals.map(t=>Math.max(t.cost,single?0:t.income))),lo=Math.min(0,...vals.map(t=>t.cost));
+ const x=i=>37+253*i/(days.length-1),y=n=>14+85*(high-n)/(high-lo);
+ const c1='light-dark(#197258,#99d4ac)',c2='light-dark(#c76834,#ecad7f)';
+ const idx=Math.min(days.length-1,state.point??vals.findIndex(t=>t.cost===high||!single&&t.income===high));
+ const i=Math.max(idx,0),v=vals[i];
+ const axis=n=>{const z=Math.abs(n);return (n<0?'−':'')+(z>=1000000?Number((z/1000000).toFixed(1))+'万':Number((z/100).toFixed(z<100?2:0)))};
+ const lines=['income','cost'].map((f,k)=>!k&&single?'':`<polyline points="${vals.map((t,i)=>x(i)+','+y(t[f])).join(' ')}" fill="none" style="stroke:${k?c2:c1}" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${k?0:'5 4'}"/>${vals.map((t,j)=>t[f]?`<circle cx="${x(j)}" cy="${y(t[f])}" r="${i===j?4.7:3.3}" style="fill:${k?c2:c1};stroke:var(--paper)" stroke-width="1.3"/>`:'').join('')}`).join('');
+ const ticks=[high];if(y(0)-y(high)>50)ticks.push(Math.round(high/2));if(y(0)-y(high)>16)ticks.push(0);if(y(lo)-y(0)>18)ticks.push(lo);
+ return `<div class="ypanel"><div class="yr"><h3>${single?'每日净支出':'每日收支'}</h3>${b('scale',single?'对比收支':'只看支出','link')}</div>
+ <span class="legend">${single?'':'<i style="border-top:2px dashed '+c1+'"></i>收入　'}<i style="background:${c2}"></i>净支出（元）</span>
+ <button type="button" data-act="plot" class="block" aria-label="选择日期，键盘按回车查看下一天">
+ <svg viewBox="0 0 304 125" class="yplot" aria-hidden="true">
+ ${ticks.map(n=>`<path d="M37 ${y(n)}H290" stroke="var(--line)" stroke-dasharray="3 4"/><text x="30" y="${y(n)+3}" fill="var(--sub)" font-size="10.8" text-anchor="end">${axis(n)}</text>`).join('')}
+ <path d="M37 ${y(0)}H290" stroke="var(--sub)" opacity=".55"/>
+ <path d="M${x(i)} 8 V103" stroke="var(--sub)" stroke-dasharray="2 3" opacity=".8"/>${lines}
+ ${(days.length===18?[1,5,9,13,18]:[1,8,15,22,30]).map(d=>`<text x="${x(d-1)}" y="119" fill="var(--sub)" font-size="11" text-anchor="middle">${d}日</text>`).join('')}</svg></button>
+ ${b('day:'+(i+1),`<span>${i+1} 日</span><span>${single?'':'收 '+yuan(v.income)+'　'}净支 ${yuan(v.cost)}</span>`+icon('right',15),'yr banner block','aria-live="polite"')}
+ <details><summary style="font-size:13px;padding:11px 0 2px;color:var(--action);cursor:pointer">查看每日数据表</summary>
+ <div class="yr line"><small>日期</small><small>${single?'':'收入 / '}净支出（元）</small></div>
+ ${vals.map((v,i)=>b('day:'+days[i],`<span>${days[i]} 日</span><span>${single?'':money(v.income)+' / '}${v.cost<0?'−':''}${money(v.cost)}</span>`,'line yr block')).join('')}</details></div>`
+}
+function stats(){
+ const all=rows(),t=totals(all),which=state.which||'cost',part=flow(all,which),value=t[which];
+ const groupTotals=[...new Set(part.map(group))].map(id=>{const subset=part.filter(r=>group(r)===id);return {cat:cat(id),total:totals(subset)[which],num:subset.length}}).sort((a,b)=>b.total-a.total||a.cat.position-b.cat.position);
+ const diverge=value<=0||groupTotals.some(x=>x.total<0);
+ const most=Math.max(1,...groupTotals.map(x=>Math.abs(x.total)));
+ const block=groupTotals.map(o=>{
+ const width=diverge?Math.abs(o.total)*50/most:o.total*100/most;
+ return b('cat:'+o.cat.id,symbol(o.cat)+`<span class="space"><span class="yr"><span class="yb">${o.cat.name} <small>${o.num} 笔</small></span><span class="amt">${yuan(o.total)} ${diverge?'':`<small>${pct(o.total,value)}</small>`}</span></span><span class="meter ${diverge?'diverge':''}"><i style="background:${o.cat.color};width:${width}%;margin-left:${diverge?o.total<0?50-width:50:0}%"></i></span></span>`+icon('right',14),'rankline')
+ }).join('');
+ return head('收支统计',period())+`<div class="stack">
+ <div class="ypanel"><div class="pair2">
+ ${b('filter:income',`<small>收入</small><div class="statmoney">${yuan(t.income)}</div>`)}
+ ${b('filter:cost',`<small>净支出</small><div class="statmoney">${yuan(t.cost)}</div>`)}
+ </div><div class="yr line"><span class="ysub">${month==='2026-12'?'本月':'11 月'}结余</span><strong>${yuan(t.net)}</strong></div>
+ <div class="yr" style="padding-top:6px">${b('filter:expense','原始支出 '+yuan(t.expense),'link') }${b('filter:refund','退款 '+yuan(t.refund),'link')}</div></div>
+ <div class="ypanel"><div class="tabs">${b('rank:cost','支出去向','','aria-pressed="'+(which==='cost')+'"')}${b('rank:income','收入来源','','aria-pressed="'+(which==='income')+'"')}</div>
+ ${!block?'<div class="yempty">所选时段没有对应记录</div>':diverge?'<p class="banner">退款按到账日冲减支出，当前仅显示净额。</p>':''}
+ ${block}</div>
+ ${all.some(r=>r.kind!=='transfer')?trend(all):'<div class="yempty">本月暂无收支</div>'}
+ ${b('budget','查看月预算'+icon('right',16),'link')}</div>`
+}
+function mine(){
+return head('我的')+b('assistant','打开记账助手','ycta block')+`<div class="stack">
+ <div class="ypanel"><div class="yr left">${logo}<h3>个人账本</h3></div><p class="dtxt" style="margin-top:10px">手动记账　人民币　${data.entries.length} 笔演示记录</p></div>
+ <div class="ypanel list">${b('categories','分类一览'+icon('right',16),'line yr block') }${b('budget','月预算'+icon('right',16),'line yr block')}
+ ${b('info','记账与数据说明'+icon('right',16),'line yr block')}</div>
+ <div class="ypanel"><h3>设计预览</h3><p class="dtxt" style="margin:8px 0 14px">可试记收支、转账与退款，查看两个月的流水、分类和预算。本演示不接入支付平台，不会保存账目。完整的筛选、分类管理、年份统计和备份恢复见产品文档。</p>
+ ${b('reset','重置演示样账','link')}</div></div>`
+}
+function info(){return head('记账与数据说明','',true)+`<div class="stack">
+ <div class="ypanel stack"><h3>消费和转账怎么区分？</h3><p class="dtxt">用微信付款买午餐，记一笔餐饮。工资卡转钱到自己零钱，记转账，收支不变。</p>
+ <h3>退款记在哪里？</h3><p class="dtxt">在原支出下登记，按到账日减少净支出。结余是期间收入减去净支出。</p>
+ <h3>换手机怎么带走账本？</h3><p class="dtxt">规划中的 Android 版会将账本保存在本机。换机前先手动导出明文备份，并保管好文件。当前为临时演示，不会生成任何文件。</p></div></div>`}
+function categories(){return head('分类一览','',true)+['expense','income'].map(k=>section(kindName[k])+`<div class="ypanel quads">${data.categories.filter(c=>c.kind===k).map(c=>`<div class="center">${symbol(c)}<p>${c.name}</p></div>`).join('')}</div>`).join('')}
+const refunds=id=>data.entries.filter(r=>r.originalId===id);
+const available=(id,except)=>item(id).amountFen-refunds(id).filter(r=>r.id!==except).reduce((n,r)=>n+r.amountFen,0);
+const line=(a,v)=>`<div class="yr line"><span class="ysub">${a}</span><span>${v}</span></div>`;
+function details(){
+ const r=item(state.id);if(!r)return head('记录已删除','',true);
+ const rs=refunds(r.id),av=available(r.id);
+ return head('账单详情','',true)+`<div class="stack">
+ <div class="ypanel center">${sym(r)}<h3 style="margin-top:8px">${label(r)}</h3><div style="margin:7px 0 0" class="large">${r.kind==='expense'?'−':r.kind==='transfer'?'':'+'}¥${money(r.amountFen)}</div></div>
+ <div class="ypanel">${line('类型',kindName[r.kind])}${line('日期',r.date)}
+ ${r.kind==='transfer'?line('转账方向',esc(r.from)+' → '+esc(r.to)):line('收付款方式',method(r))}
+ ${line('备注',esc(r.note)||'未填写')}</div>
+ ${r.kind==='expense'?`<div class="ypanel">${line('已退金额',yuan(r.amountFen-av))}${line('剩余可退',yuan(av))}
+ ${rs.map(x=>b('show:'+x.id,x.date+'　退款 '+yuan(x.amountFen)+icon('right',15),'link')).join('')}
+ ${av>0?b('refund:'+r.id,'记退款'+icon('right',15),'link'):''}</div>`:''}
+ ${r.kind==='refund'?`<div class="ypanel"><p class="dtxt">这笔退款在 ${dayName(r.date)} 冲减${cat(group(r)).name}净支出，不计为收入。</p>${b('show:'+r.originalId,'查看原消费　'+item(r.originalId).date+icon('right',15),'link')}</div>`:''}
+ ${r.kind==='transfer'?'<p class="banner">本人账户间的转账不影响收入、支出和预算。</p>':''}
+ ${r.kind!=='refund'?b('copy:'+r.id,'再记一笔','ycta block'):''}
+ </div>`
+}
+function start(kind='expense',source,duplicate=false,quick=false){
+ form={kind,amt:'',date:today,method:'none',categoryId:'',note:'',from:'',to:''};
+ if(kind==='refund')form.originalId=source;
+ if(duplicate){const r=item(source);Object.assign(form,{amt:String(r.amountFen/100),note:r.note,method:r.method||'none',categoryId:r.categoryId||'',from:r.from||'',to:r.to||''})}
+ if(quick)Object.assign(form,{categoryId:'food',amt:'28',note:'午餐'});
+ go('entry')
+}
+function entry(){
+ const f=form,isRefund=f.kind==='refund',isTransfer=f.kind==='transfer';
+ const dayOptions=Array.from({length:48},(_,i)=>new Date(Date.UTC(2026,11,18-i)).toISOString().slice(0,10)).filter(d=>!isRefund||d>=item(f.originalId).date);
+ return `<form id="yz-form" class="stack" autocomplete="off">
+ <div class="simhead ${isRefund?'':'two'}"><div class="yr">${ib('back','close','关闭记账')}<h3>${isRefund?'记退款':'记一笔'}</h3><span class="align" style="width:46px"></span></div>
+ ${isRefund?`<div class="banner">原消费 · ${label(item(f.originalId))} ${yuan(item(f.originalId).amountFen)}<br>剩余可退 ${yuan(available(f.originalId))}</div>`:`<div class="tabs" style="margin:0">${['expense','income','transfer'].map(k=>b('kind:'+k,kindName[k],'','aria-pressed="'+(f.kind===k)+'"')).join('')}</div>`}
+ </div>
+ <div class="ypanel">
+ <div class="money"><small>¥</small><input id="yz-money" placeholder="0.00" inputmode="decimal" aria-label="金额，元" value="${esc(f.amt)}" maxlength="11"></div>
+ ${isRefund?b('max','退回全部剩余金额','link'):isTransfer?`<div class="stack"><input placeholder="从哪里转出" aria-label="转出账户" id="yz-from" maxlength="20" value="${esc(f.from)}"><input placeholder="转入哪里" aria-label="转入账户" id="yz-to" maxlength="20" value="${esc(f.to)}"><small>仅用于本人账户间转账，不计入收支。</small></div>`:`<div class="quads">${data.categories.filter(c=>c.kind===f.kind).map(c=>b('choose:'+c.id,symbol(c)+c.name,'','aria-pressed="'+(f.categoryId===c.id)+'"')).join('')}</div>`}
+ </div>
+ <div class="yinputs ${isRefund||isTransfer?'solo':''}"><select id="yz-date" aria-label="日期">${dayOptions.map(d=>`<option value="${d}" ${f.date===d?'selected':''}>${d===today?'今天':Number(d.slice(5,7))+'月'+Number(d.slice(8))+'日'}</option>`).join('')}</select>
+ ${isRefund||isTransfer?'':`<select id="yz-method" aria-label="收付款方式">${Object.entries(methods).map(([v,s])=>`<option value="${v}" ${v===f.method?'selected':''}>${v==='none'?'方式':s}</option>`).join('')}</select>`}
+ <input id="yz-note" placeholder="备注" maxlength="100" aria-label="备注" value="${esc(f.note)}"></div>
+ <div class="errorline" role="alert"></div>
+ <div class="numkeys">${[1,2,3,'del',4,5,6,7,8,9,0,'.'].map(k=>b('key:'+k,k==='del'?icon('del',23):String(k),k===0?'zero':'',k==='del'?'aria-label="退格"':'')).join('')}<button type="submit" class="ycta">保存</button></div>
+ </form>`
+}
+function toFen(s){
+ if(!/^[0-9]{1,8}([.][0-9]{0,2})?$/.test(s))return 0;
+ const [a,m='']=s.split('.');
+ return Number(a)*100+Number(m.padEnd(2,'0'))
+}
+function err(msg){const el=page.querySelector('.errorline');if(el){el.textContent=msg;el.scrollIntoView({block:'nearest'})}}
+function save(){
+ const f=form,amountFen=toFen(f.amt);
+ if(!amountFen)return err('请输入大于 0 的金额，最多 8 位整数、2 位小数');
+ if(['income','expense'].includes(f.kind)&&!f.categoryId)return err('请选择'+kindName[f.kind]+'分类');
+ if(f.kind==='refund'&&amountFen>available(f.originalId))return err('不能超过剩余可退金额 '+yuan(available(f.originalId)));
+ if(f.kind==='transfer'&&(!f.from.trim()||!f.to.trim()||f.to.trim().toLowerCase()===f.from.trim().toLowerCase()))return err('请填写两个不同的账户名称');
+ const seq=data.entries.length+1,r={seq,id:'d'+seq,kind:f.kind,date:f.date,note:f.note,amountFen};
+ if(f.kind==='refund')r.originalId=f.originalId;
+ else if(f.kind==='transfer')Object.assign(r,{from:f.from.trim(),to:f.to.trim()});
+ else Object.assign(r,{method:f.method,categoryId:f.categoryId});
+ data.entries.push(r);form=null;
+ back();notify('已记'+kindName[r.kind]+' '+yuan(r.amountFen)+(r.date.slice(0,7)!==month?'，'+dayName(r.date):''))
+}
+function render(keep=false){
+ const y=keep?page.scrollTop:state.scroll||0,v=state.view;
+ toast.textContent='';
+ const renderers={home,ledger,stats,details,entry,budget,mine,limit,categories,info,months:()=>head('选择月份','',true)+`<div class="ypanel stack"><small>样账包含两个月的记录</small>${['2026-12','2026-11'].map(m=>b('switch:'+m,(m==='2026-12'?'2026 年 12 月':'2026 年 11 月')+(month===m?'　✓':''),'yr line block')).join('')}</div>`,
+ day:()=>head(monthName()+state.day+' 日','',true)+bills(flow(rows(),state.expenseOnly?'cost':'both').filter(r=>Number(r.date.slice(8))===state.day))};
+ page.innerHTML=renderers[v]();
+ nav.hidden=['entry','details','limit','months','day','info','categories'].includes(v);
+ const chosen=v==='budget'?'home':v;
+ nav.innerHTML=[['home','home','首页'],['ledger','list','明细'],['add','add','记一笔'],['stats','stats','统计'],['mine','mine','我的']].map(([k,i,s])=>b('tab:'+k,(k==='add'?'<span>'+icon(i,24)+'</span>':icon(i,21))+s,k==='add'?'add':'',k===chosen?'aria-current="page"':'')).join('');
+ page.scrollTop=y
+}
+function pressed(a){
+ const [k,x]=a.split(':');
+ switch(k){
+ case 'back':back();break;
+ case 'month':go('months');break;
+ case 'switch':month=x;back();break;
+ case 'tab':if(x==='add')start();else tab(x);break;
+ case 'show':go('details',{id:x});break;
+ case 'day':go('day',{day:Number(x),expenseOnly:!!state.expenseOnly});break;
+ case 'filter':go('ledger',{which:x});break;
+ case 'cat':go('ledger',{which:cat(x).kind==='income'?'income':'cost',cid:x});break;
+ case 'scale':state.expenseOnly=!state.expenseOnly;state.point=undefined;render(true);break;
+ case 'rank':case 'pick':state.which=x;render(true);break;
+ case 'clear':state.which='all';state.query='';state.cid=null;render();break;
+ case 'limit':go('limit',{cid:x==='total'?null:x});break;
+ case 'refund':start('refund',x);break;
+ case 'copy':start(item(x).kind,x,true);break;
+ case 'choose':form.categoryId=x;page.querySelectorAll('.quads button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.act===a)));page.querySelector('.errorline').textContent='';break;
+ case 'kind':if(form.kind!==x){form.kind=x;form.categoryId='';form.method='none';form.from=form.to='';render(true)}break;
+ case 'max':form.amt=(available(form.originalId)/100).toFixed(2);page.querySelector('#yz-money').value=form.amt;break;
+ case 'key':{
+ const next=x==='del'?form.amt.slice(0,-1):x==='.'&&!form.amt?'0.':form.amt+x;
+ if(!/^[0-9]{0,8}([.][0-9]{0,2})?$/.test(next))return err('最多 8 位整数、2 位小数');
+ form.amt=next;page.querySelector('#yz-money').value=next;page.querySelector('.errorline').textContent='';break}
+ case 'reset':reset();render();notify('演示数据已重置');break;
+ case 'categories':case 'budget':case 'info':go(k);break
+ }
+}
+root.addEventListener('click',e=>{const t=e.target.closest('button[data-act]');if(t&&t.dataset.act==='plot'){const rect=t.querySelector('svg').getBoundingClientRect(),n=month==='2026-12'?18:30;state.point=e.detail===0?((state.point??-1)+1)%n:Math.min(n-1,Math.max(0,Math.round(((e.clientX-rect.x)*304/rect.width-37)*(n-1)/253)));render(true);if(e.detail===0)page.querySelector('[data-act=plot]').focus({preventScroll:true})}else if(t)pressed(t.dataset.act)});
+root.addEventListener('input',e=>{
+ const el=e.target;
+ if(el.id==='yz-query'){
+ const cursor=el.selectionStart;state.query=el.value;render(true);const q=page.querySelector('#yz-query');q.focus({preventScroll:true});q.setSelectionRange(cursor,cursor);return
+ }
+ const f={'yz-note':'note','yz-money':'amt','yz-method':'method','yz-date':'date','yz-from':'from','yz-to':'to'}[el.id];
+ if(form&&f)form[f]=el.value
+});
+root.addEventListener('submit',e=>{
+ e.preventDefault();
+ if(e.target.id==='yz-form')save();
+ if(e.target.id==='yz-limit'){
+ const n=toFen(page.querySelector('#yz-max').value);
+ if(!n)return err('请输入有效的正数限额，最多两位小数');
+ data.budgets.find(p=>p.month===month&&p.categoryId===state.cid).limitFen=n;back();notify('月预算已调整')
+ }
+});
+root.addEventListener('keydown',e=>{if(e.key==='Escape'&&stack.length){e.preventDefault();back()}});
+reset();render();
+mountAssistant({root,nav,engine:ledgerAgent(()=>data,next=>{data=next},today),methods,yuan,refresh:()=>render(true)})
+document.querySelectorAll('[data-guide]').forEach(el=>el.addEventListener('click',()=>{
+ const a=el.dataset.guide;month='2026-12';tab('home');
+ if(a==='reset')pressed('reset');
+ else if(a==='lunch')start('expense',null,false,true);
+ else if(a==='refund')go('details',{id:'e03'});
+ else if(a==='budget')go('budget');
+ else if(a==='stats')tab('stats')
+}));
+})();
+</script>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,383 @@
+{
+  "format": "yiyezhang",
+  "version": 1,
+  "currency": "CNY",
+  "exportedAt": "2026-12-18T09:00:00Z",
+  "settings": {
+    "defaultMethod": "none"
+  },
+  "categories": [
+    {
+      "id": "food",
+      "kind": "expense",
+      "name": "餐饮",
+      "icon": "meal",
+      "color": "#D17C49",
+      "position": 1,
+      "active": true
+    },
+    {
+      "id": "transit",
+      "kind": "expense",
+      "name": "交通",
+      "icon": "ride",
+      "color": "#4A82B4",
+      "position": 2,
+      "active": true
+    },
+    {
+      "id": "shopping",
+      "kind": "expense",
+      "name": "购物",
+      "icon": "bag",
+      "color": "#9970AD",
+      "position": 3,
+      "active": true
+    },
+    {
+      "id": "home",
+      "kind": "expense",
+      "name": "居住",
+      "icon": "house",
+      "color": "#25806D",
+      "position": 4,
+      "active": true
+    },
+    {
+      "id": "fun",
+      "kind": "expense",
+      "name": "娱乐",
+      "icon": "play",
+      "color": "#B98A19",
+      "position": 5,
+      "active": true
+    },
+    {
+      "id": "med",
+      "kind": "expense",
+      "name": "医疗",
+      "icon": "health",
+      "color": "#C85B60",
+      "position": 6,
+      "active": true
+    },
+    {
+      "id": "edu",
+      "kind": "expense",
+      "name": "学习",
+      "icon": "book",
+      "color": "#478C9B",
+      "position": 7,
+      "active": true
+    },
+    {
+      "id": "favor",
+      "kind": "expense",
+      "name": "人情",
+      "icon": "gift",
+      "color": "#C86A81",
+      "position": 8,
+      "active": true
+    },
+    {
+      "id": "misc",
+      "kind": "expense",
+      "name": "其他支出",
+      "icon": "more",
+      "color": "#677B7A",
+      "position": 9,
+      "active": true
+    },
+    {
+      "id": "salary",
+      "kind": "income",
+      "name": "工资",
+      "icon": "salary",
+      "color": "#25806D",
+      "position": 1,
+      "active": true
+    },
+    {
+      "id": "part",
+      "kind": "income",
+      "name": "兼职",
+      "icon": "work",
+      "color": "#4A82B4",
+      "position": 2,
+      "active": true
+    },
+    {
+      "id": "bonus",
+      "kind": "income",
+      "name": "奖金",
+      "icon": "bonus",
+      "color": "#B98A19",
+      "position": 3,
+      "active": true
+    },
+    {
+      "id": "invest",
+      "kind": "income",
+      "name": "理财",
+      "icon": "growth",
+      "color": "#9970AD",
+      "position": 4,
+      "active": true
+    },
+    {
+      "id": "gift",
+      "kind": "income",
+      "name": "礼金",
+      "icon": "gift",
+      "color": "#C86A81",
+      "position": 5,
+      "active": true
+    },
+    {
+      "id": "other",
+      "kind": "income",
+      "name": "其他收入",
+      "icon": "more",
+      "color": "#677B7A",
+      "position": 6,
+      "active": true
+    }
+  ],
+  "entries": [
+    {
+      "id": "e01",
+      "seq": 1,
+      "kind": "expense",
+      "date": "2026-11-28",
+      "amountFen": 12000,
+      "note": "退货的背包",
+      "categoryId": "shopping",
+      "method": "alipay"
+    },
+    {
+      "id": "e02",
+      "seq": 2,
+      "kind": "expense",
+      "date": "2026-12-01",
+      "amountFen": 240000,
+      "note": "十二月房租",
+      "categoryId": "home",
+      "method": "bank"
+    },
+    {
+      "id": "e03",
+      "seq": 3,
+      "kind": "refund",
+      "date": "2026-12-02",
+      "amountFen": 12000,
+      "note": "背包退货",
+      "originalId": "e01"
+    },
+    {
+      "id": "e04",
+      "seq": 4,
+      "kind": "expense",
+      "date": "2026-12-03",
+      "amountFen": 6000,
+      "note": "晚餐",
+      "categoryId": "food",
+      "method": "wechat"
+    },
+    {
+      "id": "e05",
+      "seq": 5,
+      "kind": "expense",
+      "date": "2026-12-04",
+      "amountFen": 39900,
+      "note": "冬季外套",
+      "categoryId": "shopping",
+      "method": "alipay"
+    },
+    {
+      "id": "e06",
+      "seq": 6,
+      "kind": "income",
+      "date": "2026-12-05",
+      "amountFen": 1000000,
+      "note": "十二月工资",
+      "categoryId": "salary",
+      "method": "bank"
+    },
+    {
+      "id": "e07",
+      "seq": 7,
+      "kind": "expense",
+      "date": "2026-12-05",
+      "amountFen": 10000,
+      "note": "城际车票",
+      "categoryId": "transit",
+      "method": "alipay"
+    },
+    {
+      "id": "e08",
+      "seq": 8,
+      "kind": "expense",
+      "date": "2026-12-06",
+      "amountFen": 12600,
+      "note": "周末采购",
+      "categoryId": "food",
+      "method": "alipay"
+    },
+    {
+      "id": "e09",
+      "seq": 9,
+      "kind": "transfer",
+      "date": "2026-12-07",
+      "amountFen": 150000,
+      "note": "备用金",
+      "from": "工资卡",
+      "to": "微信零钱"
+    },
+    {
+      "id": "e10",
+      "seq": 10,
+      "kind": "expense",
+      "date": "2026-12-08",
+      "amountFen": 9800,
+      "note": "电影票",
+      "categoryId": "fun",
+      "method": "alipay"
+    },
+    {
+      "id": "e11",
+      "seq": 11,
+      "kind": "expense",
+      "date": "2026-12-09",
+      "amountFen": 18500,
+      "note": "家庭聚餐",
+      "categoryId": "food",
+      "method": "wechat"
+    },
+    {
+      "id": "e12",
+      "seq": 12,
+      "kind": "expense",
+      "date": "2026-12-11",
+      "amountFen": 5500,
+      "note": "午餐",
+      "categoryId": "food",
+      "method": "cash"
+    },
+    {
+      "id": "e13",
+      "seq": 13,
+      "kind": "expense",
+      "date": "2026-12-12",
+      "amountFen": 3200,
+      "note": "打车",
+      "categoryId": "transit",
+      "method": "wechat"
+    },
+    {
+      "id": "e14",
+      "seq": 14,
+      "kind": "expense",
+      "date": "2026-12-13",
+      "amountFen": 6450,
+      "note": "药店",
+      "categoryId": "med",
+      "method": "none"
+    },
+    {
+      "id": "e15",
+      "seq": 15,
+      "kind": "expense",
+      "date": "2026-12-15",
+      "amountFen": 16800,
+      "note": "买菜",
+      "categoryId": "food",
+      "method": "alipay"
+    },
+    {
+      "id": "e16",
+      "seq": 16,
+      "kind": "refund",
+      "date": "2026-12-16",
+      "amountFen": 10000,
+      "note": "外套部分退款",
+      "originalId": "e05"
+    },
+    {
+      "id": "e17",
+      "seq": 17,
+      "kind": "expense",
+      "date": "2026-12-17",
+      "amountFen": 18600,
+      "note": "朋友聚餐",
+      "categoryId": "food",
+      "method": "wechat"
+    },
+    {
+      "id": "e18",
+      "seq": 18,
+      "kind": "income",
+      "date": "2026-12-17",
+      "amountFen": 60000,
+      "note": "插画稿费",
+      "categoryId": "part",
+      "method": "bank"
+    },
+    {
+      "id": "e19",
+      "seq": 19,
+      "kind": "expense",
+      "date": "2026-12-18",
+      "amountFen": 1250,
+      "note": "早餐",
+      "categoryId": "food",
+      "method": "alipay"
+    },
+    {
+      "id": "e20",
+      "seq": 20,
+      "kind": "expense",
+      "date": "2026-12-18",
+      "amountFen": 600,
+      "note": "地铁",
+      "categoryId": "transit",
+      "method": "alipay"
+    },
+    {
+      "id": "e21",
+      "seq": 21,
+      "kind": "expense",
+      "date": "2026-12-18",
+      "amountFen": 2800,
+      "note": "工作午餐",
+      "categoryId": "food",
+      "method": "wechat"
+    }
+  ],
+  "budgets": [
+    {
+      "month": "2026-11",
+      "categoryId": null,
+      "limitFen": 450000
+    },
+    {
+      "month": "2026-11",
+      "categoryId": "transit",
+      "limitFen": 30000
+    },
+    {
+      "month": "2026-11",
+      "categoryId": "food",
+      "limitFen": 90000
+    },
+    {
+      "month": "2026-12",
+      "categoryId": null,
+      "limitFen": 500000
+    },
+    {
+      "month": "2026-12",
+      "categoryId": "food",
+      "limitFen": 100000
+    }
+  ]
+}
