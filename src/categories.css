@@ -1,0 +1,12 @@
+#category-editor{color:#16372a;background:#fff;border:0;border-radius:22px;padding:24px;width:min(330px,90vw);box-sizing:border-box;font:15px system-ui}
+#category-editor::backdrop{background:#0e342970}
+#category-editor h2{margin:0 0 20px;font-size:20px}
+#category-editor input{box-sizing:border-box;width:100%;padding:13px;margin-top:8px;border:1px solid #8eae9d;border-radius:12px;background:#f9fcf9;color:#12392d;font:16px system-ui}
+#category-editor p{color:#a73524;min-height:20px}
+#category-editor div{display:flex;gap:10px}
+#category-editor button{border:none;border-radius:12px;background:#ebf3ef;color:#185340;font:inherit;padding:12px;cursor:pointer;flex:1}
+#category-editor button:last-child{background:#166349;color:white}
+#yz-demo .quads button{overflow-wrap:anywhere;white-space:normal}
+#yz-demo .manage-row{display:flex;align-items:center;gap:10px;padding:10px 0}
+#yz-demo .manage-row strong{flex:1;overflow-wrap:anywhere}
+#yz-demo .manage-row button{flex-shrink:0}
