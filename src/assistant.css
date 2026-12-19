@@ -79,3 +79,5 @@
 #assistant .recovered{max-width:100%;width:100%;font-size:13px}
 #assistant .recovered+.welcome{padding-top:3px}
 #assistant .recovered+.welcome svg{display:none}
+#assistant .targets button{width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+#assistant .scan button{display:inline-block;margin-right:6px}

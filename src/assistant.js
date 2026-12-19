@@ -85,7 +85,7 @@ function mountAssistant({root,nav,engine,methods,yuan,logo,refresh}){
   }
   function detach(){
     attachment=null
-    log.querySelectorAll('img,.remove-image').forEach(x=>x.remove())
+    log.querySelectorAll('.pending-image').forEach(x=>x.remove())
     if(url)URL.revokeObjectURL(url)
     url=null
   }
@@ -262,7 +262,27 @@ function mountAssistant({root,nav,engine,methods,yuan,logo,refresh}){
     detach()
     bubble('已切换至'+e.target.value+'，之前的请求已停止。')
   }
-  async function submit(text){
+  async function receiptImage(file){
+    // Re-encode locally to drop original file metadata and limit transmitted pixels.
+    let bitmap
+    try{
+      bitmap=await createImageBitmap(file)
+      if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>32000000)throw Error()
+      const canvas=document.createElement('canvas')
+      const ratio=Math.min(1,1800/Math.max(bitmap.width,bitmap.height))
+      canvas.width=Math.max(1,Math.floor(bitmap.width*ratio))
+      canvas.height=Math.max(1,Math.floor(bitmap.height*ratio))
+      const ctx=canvas.getContext('2d')
+      ctx.fillStyle='white'
+      ctx.fillRect(0,0,canvas.width,canvas.height)
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
+      const data=canvas.toDataURL('image/jpeg',0.91)
+      if(!data.startsWith('data:image/jpeg;base64,')||data.length>4000000)throw Error()
+      return data
+    }catch{throw Error('image')}
+    finally{bitmap?.close()}
+  }
+  async function submit(text,localOnly=false){
     if(!text&&!attachment||!stop.hidden||connecting)return
     if(/\bsk-[\w-]{10,}|Bearer\s+\S{10,}|(?:api[ _-]?key|访问令牌|密钥|token|password)\s*[:：=是]?\s*[\w_.-]{8,}/i.test(text)){
       bubble('输入疑似包含密钥，未发送。请使用上方密钥设置。')
@@ -270,6 +290,7 @@ function mountAssistant({root,nav,engine,methods,yuan,logo,refresh}){
     }
     invalidate()
     const ticket=version
+    log.querySelectorAll('.scan button,.targets button').forEach(btn=>btn.remove())
     const file=attachment
     showConfig(false)
     log.querySelector('.welcome')?.remove()
@@ -277,19 +298,41 @@ function mountAssistant({root,nav,engine,methods,yuan,logo,refresh}){
     busy(true)
     let committed=false
     try{
-      const image=file?await new Promise((resolve,reject)=>{
-        const reader=new FileReader()
-        reader.onload=()=>resolve(reader.result)
-        reader.onerror=()=>reject(Error('image'))
-        reader.readAsDataURL(file)
-      }):undefined
+      const image=file?await receiptImage(file):undefined
       if(ticket!==version)return
-      const p=await chat.send(text,!!session,image)
+      const p=await chat.send(text,!localOnly&&!!session,image)
       if(ticket!==version||!p||!panel.open)return
       detach()
       for(const note of p.notes||[])bubble('账本核对\n'+note,'review')
+      if(p.choices){
+        const card=bubble(p.message,'review targets')
+        p.choices.forEach((r,i)=>{
+          const label=(i+1)+'. '+r.date+' · '+r.category+' '+yuan(r.amountFen)+(r.note?' · '+r.note:'')+'\n可退 '+yuan(r.available)
+          button(card,label,()=>submit('第'+(i+1)+'笔',true))
+        })
+        log.scrollTop=log.scrollHeight
+        return
+      }
+      if(p.suggested){
+        const card=bubble(p.message,'review scan')
+        const expire=Date.now()+120000
+        const apply=()=>{
+          if(!stop.hidden||connecting)return
+          if(mode.selectedIndex===1||Date.now()>expire||attachment){
+            card.querySelectorAll('button').forEach(btn=>btn.remove())
+            return bubble('识别已过期或权限已变更，请重新说明。')
+          }
+          card.querySelectorAll('button').forEach(btn=>btn.remove())
+          submit(p.suggested,true)
+        }
+        button(card,'按图中信息记账',apply)
+        button(card,'修改后再记',()=>{field.value=p.suggested;field.focus()})
+        log.scrollTop=log.scrollHeight
+        return
+      }
       if(p.query)return bubble('账本核对\n'+p.message,'review')
       if(p.message)return bubble((p.model?'模型回复 · 本轮未写入\n':'')+p.message)
+      const items=p.items?.map(r=>r.date+' · '+r.category+' · '+methods[r.method]+'  '+(r.direction==='expense'?'−':'+')+yuan(r.amountFen)+(r.note?' · '+r.note:''))||[]
       const old=p.previous?'原记录 '+p.previous.title+' '+(methods[p.previous.method]||'')+'\n':''
       const detail=old+p.date+'  '+(methods[p.method]||'')+'\n'+p.title+'\n'+(p.before?yuan(p.before)+' → ':'')+yuan(p.amountFen)
       if(ticket!==version||!panel.open||document.hidden||!engine.commit(p.token)){
@@ -297,7 +340,7 @@ function mountAssistant({root,nav,engine,methods,yuan,logo,refresh}){
         return bubble('状态已变化，未保存。请重新说明操作。')
       }
       committed=true
-      chat.event('已保存 '+detail)
+      chat.event(p.kind?'已登记'+(p.kind==='transfer'?'本人转账':'退款'):'已保存 '+detail+(items.length?'\n'+items.join('\n'):''))
       const prior=p.previous?Array.from(log.querySelectorAll('.receipt')).at(-1):null
       if(prior){
         prior.classList.add('superseded')
@@ -313,9 +356,12 @@ function mountAssistant({root,nav,engine,methods,yuan,logo,refresh}){
       line('strong','✓ 已保存')
       line('p',p.title)
       line('b',(p.before&&p.before!==p.amountFen?yuan(p.before)+' → ':'')+yuan(p.amountFen))
-      line('span',p.date+(methods[p.method]?'  ·  '+methods[p.method]:''))
+      for(const item of items)line('span',item)
+      if(!items.length)line('span',p.date+(methods[p.method]?'  ·  '+methods[p.method]:''))
+      if(p.kind==='transfer')line('span','仅记账 · 未转出资金，不计入收支')
+      if(p.kind==='refund')line('span','已按到账日冲减支出')
       if(p.previous)line('span','原记录  '+p.previous.title+'  '+(methods[p.previous.method]||'')+'  '+p.previous.date)
-      suggestions(true)
+      suggestions(!items.length&&!p.kind)
       log.querySelectorAll('button').forEach(el=>el.remove())
       offerUndo(receipt,prior)
       try{refresh()}catch{bubble('已写入，但页面刷新失败。请返回明细核对，勿重复记账。')}
@@ -325,6 +371,7 @@ function mountAssistant({root,nav,engine,methods,yuan,logo,refresh}){
       if(committed)return bubble('操作已存入账本，显示回执时出错，请勿重复发送。')
       chat.clear()
       const localProblem=['账本已有新版本，请重新打开后再试','保存失败，请检查可用存储空间','累计退款不能超过原消费金额','退款日不能早于原消费日','本机账本暂时无法读取'].includes(e.message)
+      if(e.message==='image'){detach();bubble('无法读取图片或图片过大。没有上传，请更换清晰的票据截图。');if(!field.value)field.value=text;return}
       const reason=localProblem?e.message:{'410':'连接已过期，请重新连接','401':'密钥无效或已过期，请在管理密钥中更新','403':'访问被拒绝','429':'服务限流或额度不足','504':'模型超时','400':'模型不支持该输入或参数','402':'账户额度不足','404':'模型不可用'}[e.message]
       bubble((reason||'请求失败或模型返回异常')+(localProblem?'。本轮未写入。':'。未写入，可修改后再次发送。'))
       if(!field.value)field.value=text
@@ -339,12 +386,12 @@ function mountAssistant({root,nav,engine,methods,yuan,logo,refresh}){
     invalidate()
     detach()
     if(!session||provider.value!=='openai')return bubble('请先连接支持图片的 OpenAI 模型，图片未上传。')
-    if(file.size>3000000||!['image/png','image/jpeg','image/webp'].includes(file.type))return bubble('请选择 3 MB 内的 PNG、JPEG 或 WebP。')
+    if(file.size>12000000||!['image/png','image/jpeg','image/webp'].includes(file.type))return bubble('请选择 12 MB 内的 PNG、JPEG 或 WebP。')
     attachment=file
     const img=document.createElement('img')
     img.src=url=URL.createObjectURL(file)
     log.querySelector('.welcome')?.remove()
-    const box=bubble('待发送 · 将上传整张图片，请先遮挡隐私信息。')
+    const box=bubble('待发送 · 将上传整张图片，请先遮挡隐私信息。','pending-image')
     box.append(img)
     button(box,'移除图片',detach,'remove-image')
     img.onload=()=>log.scrollTop=log.scrollHeight

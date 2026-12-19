@@ -135,6 +135,6 @@ const Book = (()=>{
     }
     return {load,put,version:()=>revision,receipt:()=>receipt}
   }
-  return {today,shift,monthShift,end,date,amount,methods,validate,parseBackup,empty,freshRow,storage}
+  return {today,shift,monthShift,end,date,amount,name,methods,validate,parseBackup,empty,freshRow,storage}
 })()
 if(typeof module!=='undefined')module.exports=Book

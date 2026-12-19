@@ -81,6 +81,72 @@ function ledgerAgent(read, write, calendar, clock = Date.now, recovery = null) {
     pending={token,day:today,description,display,at:clock(),base:snapshot(),next,id:row?.id}
     return {token,previous,title,before,amountFen,date:description.date,method:row?.method,duplicate}
   }
+  // Movement proposals come from the device parser. No model tool accepts
+  // original IDs or the private labels in a disambiguation list.
+  const movement=typeof Movement==='undefined'?require('./movement'):Movement
+  function anchor(){
+    const base=snapshot()
+    return ()=>base===snapshot()
+  }
+  function proposeMovement(request,picked){
+    pending=null
+    const data=read(),today=nowDay()
+    if(readonly||!request)return message('只读模式或缺少交易，未保存。')
+    const {kind,date,amountFen,from,to}=request
+    if(!dates.date(date)||date>today||!dates.amount(amountFen))return message('日期或金额有误，未保存。')
+    const row={...dates.freshRow(data),kind,date,amountFen,note:''}
+    let title
+    if(kind==='transfer'){
+      if(![from,to].every(v=>typeof v==='string'&&v.length<=20&&v.trim())||dates.name(from)===dates.name(to))return message('请说明两个不同的本人账户。')
+      Object.assign(row,{from,to})
+      title='本人转账 · '+from+' → '+to
+    }else if(kind==='refund'){
+      const matches=movement.candidates(data,request)
+      if(!matches.length||matches.length>6)return message(matches.length?'符合的原单超过 6 笔，请补充原消费日期、金额或备注。':'没有匹配的原支出，请核对原消费日期、分类和备注。')
+      if(!picked&&matches.length>1)return {message:'有多笔相符，请选择退款对应的原支出。尚未入账。',choices:matches}
+      const target=picked?matches.find(x=>x.id===picked):matches[0]
+      if(!target)return message('原单已变动，请重新说明。')
+      if(target.available<amountFen)return message('原单还可退 '+(target.available/100).toFixed(2)+' 元，未保存。')
+      row.originalId=target.id
+      title='退款 · '+target.category+' · 原单 '+target.date+' ¥'+(target.amountFen/100).toFixed(2)
+    }else return message('不支持这类操作。')
+    const duplicate=data.entries.some(r=>r.kind===kind&&r.amountFen===amountFen&&r.date===date&&
+      (kind==='refund'?r.originalId===row.originalId:r.from===from&&r.to===to))
+    if(duplicate)return message('已有相同记录，没有重复登记。请在明细核对。')
+    const token=Symbol(),display={title,date,amountFen}
+    const next=structuredClone(data)
+    next.entries.push(row)
+    pending={token,day:today,display,at:clock(),base:snapshot(),next}
+    return {token,...display,kind}
+  }
+  function proposeMany(actions){
+    pending=null
+    const today=nowDay(),base=read()
+    const reject=reason=>message(reason+'整组未保存。')
+    if(readonly)return reject('只读模式。')
+    if(!Array.isArray(actions)||actions.length<2||actions.length>8)return reject('笔数应为 2 至 8 笔。')
+    const next=structuredClone(base),items=[]
+    let total=0
+    for(const [index,a] of actions.entries()){
+      const bad=()=>reject('第 '+(index+1)+' 笔的分类、金额或日期不正确。')
+      if(!a||a.tool!=='add'||Object.keys(a).some(k=>k!=='tool'&&!fields.add.includes(k)))return bad()
+      const {category,direction,method=base.settings.defaultMethod,date=today,note=''}=a
+      const matches=base.categories.filter(c=>c.active&&c.name===category&&(direction===undefined||c.kind===direction))
+      const amountFen=parse(a.amount)
+      if(matches.length!==1||!amountFen||!dates.date(date)||date>today||!methods.includes(method)||
+         typeof note!=='string'||note.length>40||/[\u0000-\u001f<>]/.test(note))return bad()
+      const cat=matches[0]
+      if(next.entries.some(r=>r.kind===cat.kind&&r.date===date&&r.amountFen===amountFen&&r.categoryId===cat.id))
+        return reject('第 '+(index+1)+' 笔与同日同类记录疑似重复。')
+      next.entries.push({...dates.freshRow(next),kind:cat.kind,date,method,note,categoryId:cat.id,amountFen})
+      items.push({date,category,direction:cat.kind,amountFen,method,note})
+      total+=amountFen
+    }
+    const token=Symbol(),title='共 '+items.length+' 笔 · 合计发生额'
+    const display={title,date:today,amountFen:total}
+    pending={token,day:today,display,at:clock(),base:snapshot(),next}
+    return {token,...display,items}
+  }
   function commit(token){
     const p=pending
     pending=null
@@ -104,6 +170,6 @@ function ledgerAgent(read, write, calendar, clock = Date.now, recovery = null) {
     last=null
     return true
   }
-  return {context,propose,commit,undo,receipt,forget(){pending=last=null},cancel(){pending=null},mode(value){readonly=value;pending=null},close(){pending=null;if(last){last.id=null;last.description=null}}}
+  return {context,propose,anchor,proposeMovement,proposeMany,commit,undo,receipt,forget(){pending=last=null},cancel(){pending=null},mode(value){readonly=value;pending=null},close(){pending=null;if(last){last.id=null;last.description=null}}}
 }
 if(typeof module!=='undefined')module.exports=ledgerAgent

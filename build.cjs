@@ -1,8 +1,15 @@
 const fs = require('node:fs')
 const read = path => fs.readFileSync(path,'utf8').replaceAll('\r\n','\n')
 const seed = JSON.stringify(JSON.parse(read('acceptance/sample.json')))
+// Initialize pure modules before features that depend on them. Each script
+// remains directly importable in Node for isolated tests.
+const modules=[
+  'book','report','language','insights','categories','undo','movement',
+  'ledger','dialogue','device-store','intent','batch','vision','agent','assistant'
+]
+const scripts=modules.map(name=>read('src/'+name+'.js')).join('\n')
 const html = read('src/phone.html')
   .replace('/* sample */', () => JSON.stringify({...JSON.parse(seed),entries:[],budgets:[],exportedAt:'2020-01-01T00:00:00Z'}))
   .replace('<!-- assistant styles -->', () => '<style>'+read('src/day.css')+read('src/categories.css')+read('src/assistant.css')+'</style>')
-  .replace('/* assistant scripts */', () => read('src/book.js')+'\n'+read('src/report.js')+'\n'+read('src/insights.js')+'\n'+read('src/categories.js')+'\n'+read('src/undo.js')+'\n'+read('src/ledger.js')+'\n'+read('src/language.js')+'\n'+read('src/dialogue.js')+'\n'+read('src/device-store.js')+'\n'+read('src/intent.js')+'\n'+read('src/agent.js')+'\n'+read('src/assistant.js'))
+  .replace('/* assistant scripts */', () => scripts)
 fs.writeFileSync('index.html',html)
