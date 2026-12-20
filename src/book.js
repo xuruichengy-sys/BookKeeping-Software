@@ -72,14 +72,15 @@ const Book = (()=>{
     return b
   }
   // JSON.parse silently overwrites duplicate keys. Inspect keys before import.
-  function parseBackup(raw,asOf){
-    demand(typeof raw==='string'&&raw.length<=12000000,'文件过大，请选择 12 MB 内的备份')
+  const maxBackupBytes=24*1024*1024
+  function parseStrict(raw,max){
+    demand(typeof raw==='string'&&raw.length<=max,'文件或工具参数过大')
     raw=raw.replace(/^\uFEFF/,'')
     let b
     try{b=JSON.parse(raw)}catch{throw Error('无法读取 JSON，请检查文件是否完整')}
     const stack=[]
     for(const [v] of raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}\[\]]/g)){
-      if(v==='{'||v==='[')stack.push(new Set())
+      if(v==='{'||v==='['){demand(stack.length<12,'数据层级异常');stack.push(new Set())}
       else if(v==='}'||v===']')stack.pop()
       else if(v.endsWith(':')){
         const k=JSON.parse(v.slice(0,-1)),keys=stack.at(-1)
@@ -87,7 +88,10 @@ const Book = (()=>{
         keys.add(k)
       }
     }
-    return validate(b,asOf)
+    return b
+  }
+  function parseBackup(raw,asOf){
+    return validate(parseStrict(raw,maxBackupBytes),asOf)
   }
   function empty(seed){
     return {...structuredClone(seed),entries:[],budgets:[],exportedAt:new Date().toISOString()}
@@ -124,7 +128,7 @@ const Book = (()=>{
       const error='保存失败，请检查可用存储空间'
       if(device){
         const result=device.writeBook(revision,raw)
-        demand(result===1,result===2?conflict:error)
+        demand(result===1,result===2?conflict:result===3?'应用已不在前台，请重新打开后再试':error)
       }else{
         demand((read()?.rev||0)===revision,conflict)
         try{local.setItem(key,raw)}catch{throw Error(error)}
@@ -135,6 +139,6 @@ const Book = (()=>{
     }
     return {load,put,version:()=>revision,receipt:()=>receipt}
   }
-  return {today,shift,monthShift,end,date,amount,name,methods,validate,parseBackup,empty,freshRow,storage}
+  return {today,shift,monthShift,end,date,amount,name,methods,validate,parseStrict,maxBackupBytes,parseBackup,empty,freshRow,storage}
 })()
 if(typeof module!=='undefined')module.exports=Book

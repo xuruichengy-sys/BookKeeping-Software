@@ -110,7 +110,7 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
     @Override public void onBackPressed(){
-        web.evaluateJavascript("(function(){const e=document.querySelector('dialog[open]');if(e){e.close();return true}const b=document.querySelector('[data-act=back]');if(b){b.click();return true}return false})()",
+        web.evaluateJavascript("(function(){const e=document.querySelector('dialog[open]');if(e){if(e.id==='assistant'){e.querySelector('#exit').click()}else{e.close()}return true}const b=document.querySelector('[data-act=back]');if(b){b.click();return true}return false})()",
           value->{if(!"true".equals(value))moveTaskToBack(true);});
     }
     @Override protected void onDestroy(){
@@ -186,7 +186,7 @@ public final class MainActivity extends Activity {
     }
     public final class Bridge {
         @JavascriptInterface public String readBook(){return book.read();}
-        @JavascriptInterface public int writeBook(long expected,String raw){return book.save(expected,raw);}
+        @JavascriptInterface public int writeBook(long expected,String raw){return foreground?book.save(expected,raw):3;}
         @JavascriptInterface public void exportBook(String name,String json){
             if(!foreground||!name.matches("yiyezhang-[0-9-]+[.]json"))return;
             runOnUiThread(()->{

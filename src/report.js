@@ -14,6 +14,25 @@ const Reports=(()=>{
    const title=mode==='month'?month:mode==='year'?start.slice(0,4)+' 年':start+' 至 '+end
    return {mode,start,end,unit,title,length}
  }
+ // Compare like-for-like calendar periods. A current partial month ends on
+ // the same day of the previous month, clipped to the available dates.
+ function previous(period){
+   const {mode,start,end,length}=period
+   let low,high
+   if(mode==='month'||mode==='year'){
+     const first=cal.monthShift(start.slice(0,7),mode==='month'?-1:-12)
+     const last=cal.monthShift(end.slice(0,7),mode==='month'?-1:-12)
+     low=first+'-01'
+     const full=mode==='month'?end===cal.end(start.slice(0,7)):end.endsWith('-12-31')
+     const matching=last+'-'+end.slice(-2)
+     high=full||matching>cal.end(last)?cal.end(last):matching
+   }else if(mode==='custom'){
+     low=cal.shift(start,-length)
+     high=cal.shift(start,-1)
+   }else return null
+   if(!cal.date(low)||!cal.date(high))return null
+   return range(end,start.slice(0,7),'custom',low,high)
+ }
  function buckets(period){
    const {start,end,unit}=period
    const list=[]
@@ -76,6 +95,6 @@ const Reports=(()=>{
    }
    return {select,summary,byId,cats,category,original}
  }
- return {range,buckets,totals,create,percentage}
+ return {range,previous,buckets,totals,create,percentage}
 })()
 if(typeof module!=='undefined')module.exports=Reports

@@ -16,7 +16,7 @@ function ledgerAgent(read, write, calendar, clock = Date.now, recovery = null) {
     return Number(whole)*100+Number(d.padEnd(2,'0'))
   }
   const fields={
-    query:['category','direction','month','date','start','end','method','group'],
+    query:['category','direction','month','date','start','end','method','group','compare','flow'],
     add:['category','direction','amount','date','method','note'],
     edit:['category','direction','amount','method','note','date'],
     budget:['category','amount']
@@ -74,7 +74,7 @@ function ledgerAgent(read, write, calendar, clock = Date.now, recovery = null) {
       title=(tool==='edit'?'更正 · ':'')+(row.kind==='income'?'收入':'支出')+' · '+next.categories.find(c=>c.id===row.categoryId).name
       if(row.note)title+=' · '+row.note
     }
-    const duplicate=row && data.entries.some(r=>r.id!==row.id&&r.date===row.date&&r.amountFen===amountFen&&r.kind===row.kind)
+    const duplicate=row && data.entries.some(r=>r.id!==row.id&&r.date===row.date&&r.amountFen===amountFen&&r.kind===row.kind&&r.categoryId===row.categoryId)
     const token=Symbol()
     const description={title,amount:amountFen/100,method:row?.method,date:row?.date||month}
     const display={title,date:description.date,method:row?.method,amountFen}
@@ -147,10 +147,19 @@ function ledgerAgent(read, write, calendar, clock = Date.now, recovery = null) {
     pending={token,day:today,display,at:clock(),base:snapshot(),next}
     return {token,...display,items}
   }
+  function proposeUndo(){
+    pending=null
+    const previous=receipt()
+    if(!previous)return message(readonly?'只读模式，不能撤销。':'没有可撤销的助手操作，账本未改动。')
+    const token=Symbol()
+    pending={token,day:nowDay(),at:clock(),base:snapshot(),reverse:true}
+    return {token,kind:'undo',...previous}
+  }
   function commit(token){
     const p=pending
     pending=null
     if(readonly||!p||p.day!==nowDay()||token!==p.token||clock()<p.at||clock()-p.at>=120000||snapshot()!==p.base)return false
+    if(p.reverse)return undo()
     const journal=reversal.prepare(read(),p.next,p.display,clock())
     if(!journal)return false
     write(p.next,journal)
@@ -170,6 +179,6 @@ function ledgerAgent(read, write, calendar, clock = Date.now, recovery = null) {
     last=null
     return true
   }
-  return {context,propose,anchor,proposeMovement,proposeMany,commit,undo,receipt,forget(){pending=last=null},cancel(){pending=null},mode(value){readonly=value;pending=null},close(){pending=null;if(last){last.id=null;last.description=null}}}
+  return {context,propose,proposeUndo,anchor,proposeMovement,proposeMany,commit,undo,receipt,forget(){pending=last=null},cancel(){pending=null},mode(value){readonly=value;pending=null},close(){pending=null;if(last){last.id=null;last.description=null}}}
 }
 if(typeof module!=='undefined')module.exports=ledgerAgent

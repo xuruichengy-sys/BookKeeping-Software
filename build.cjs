@@ -4,7 +4,7 @@ const seed = JSON.stringify(JSON.parse(read('acceptance/sample.json')))
 // Initialize pure modules before features that depend on them. Each script
 // remains directly importable in Node for isolated tests.
 const modules=[
-  'book','report','language','insights','categories','undo','movement',
+  'book','report','language','grounding','share','insights','categories','undo','movement',
   'ledger','dialogue','device-store','intent','batch','vision','agent','assistant'
 ]
 const scripts=modules.map(name=>read('src/'+name+'.js')).join('\n')

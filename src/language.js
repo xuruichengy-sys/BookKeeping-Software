@@ -55,20 +55,22 @@ const Language=(()=>{
  const paymentNames={wechat:'微信',alipay:'支付宝',cash:'现金',bank:'银行卡'}
  const editing=/刚才那笔|刚刚那笔|上笔|上一笔|这笔改|说错|记错|不对[,， ]*(?:是|应该|改)|刚才的那笔/
  function slots(raw,ctx){
-   const text=raw.trim()
+   const note=/清空备注|去掉备注/.test(raw)?'':/备注(?:改成|改为|是|写上|写|为)?[：: ]*(.+)$/.exec(raw)?.[1]?.trim()
+   const text=raw.split(/备注/)[0].trim()
    const kind=/收入|赚了|到账|收了/.test(text)?'income':/支出|消费|花了|买了|付了|支付了/.test(text)?'expense':undefined
    const named=ctx.categories.filter(([k,n])=>text.includes(n)&&(!kind||k===kind))
    const matched=named.filter(([,name])=>!named.some(([,n])=>n!==name&&n.includes(name)))
    const choices=Object.keys(aliases).filter(k=>aliases[k].test(text)&&ctx.aliases[k]===meanings[k]).map(k=>ctx.aliases[k])
    const category=matched[0]?.[1]||choices[0]
    const methods=Object.keys(paymentNames).filter(k=>text.includes(paymentNames[k]))
-   const note=/备注(?:改成|改为|是|写上|写|为)?[：: ]*(.+)$/.exec(text)?.[1]?.trim()
    const tool=/预算/.test(text)?'budget':editing.test(text)?'edit':'add'
    const ambiguous=matched.length===2&&matched[0][1]===matched[1][1]&&!kind
    return {tool,kind,category,method:methods[0],note,ambiguous,multiple:matched.length>1||!matched.length&&choices.length>1,mixed:methods.length>1}
  }
  function evidence(raw,today){
-   const normalized=String(raw).normalize('NFKC').trim()
+   const normalized=String(raw).normalize('NFKC').trim().split(/备注/)[0]
+     .replace(/(?:凌晨|早上|上午|中午|下午|傍晚|晚上)?(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?/g,' ')
+     .replace(/(?:凌晨|早上|上午|中午|下午|傍晚|晚上)?(?:[01]?\d|2[0-3]|[零一二三四五六七八九十]{1,3})\s*点(?:半|整|\d{1,2}分|钟|(?![0-9零一二三四五六七八九]))/g,' ')
    const {date,remaining,invalid}=dayPart(normalized,today)
    const prices=remaining.replace(/(?:原价|标价|用券|优惠券|满减|优惠|折扣|立减|抵扣)\s*[0-9]+(?:\.[0-9]{1,2})?\s*元?(?=[\s,，。]|$)/g,' ')
    const paid=/实付|实际支付|实际扣款/.test(remaining)?prices:remaining

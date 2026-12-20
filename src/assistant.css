@@ -52,10 +52,13 @@
 #assistant footer{padding:10px 14px max(9px,env(safe-area-inset-bottom));border-top:1px solid var(--edge)}
 #assistant .chips{overflow:auto;justify-content:flex-start;margin-bottom:9px;scrollbar-width:none}
 #assistant .chips button{white-space:nowrap;flex-shrink:0;background:transparent;border:1px solid var(--edge);font-size:13px;padding:7px 11px;border-radius:24px}
-#assistant form{gap:7px}
+#assistant form{gap:7px;align-items:flex-end}
+#assistant form textarea{display:block;height:44px;max-height:108px;padding:10px 11px;font-family:inherit;line-height:22px;resize:none;overflow:auto}
+#assistant .thinking .photo{opacity:.45;pointer-events:none}
+#assistant .bubble.mine{word-break:break-word}
 #assistant .photo{display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--green);background:var(--soft);padding:0}
 #assistant .photo svg{width:23px;height:23px}
-#assistant input{flex:1;min-width:0;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:14px;font-size:16px;padding:11px}
+#assistant input,#assistant textarea{flex:1;min-width:0;border:1px solid var(--edge);background:var(--bg);color:var(--ink);border-radius:14px;font-size:16px;padding:11px}
 #assistant form button{height:44px;flex:none;white-space:nowrap;font-weight:600}
 #assistant .thinking .primary{display:none}
 #assistant .primary,#assistant #connect{background:var(--green);color:var(--reverse)}
@@ -81,3 +84,15 @@
 #assistant .recovered+.welcome svg{display:none}
 #assistant .targets button{width:100%;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 #assistant .scan button{display:inline-block;margin-right:6px}
+
+#assistant .provider.expanded{max-height:none;flex:1;overscroll-behavior:contain}
+#assistant .provider.expanded~section,#assistant .provider.expanded~footer{display:none}
+#assistant #config{max-width:390px;margin:auto;padding:6px 4px 18px}
+#assistant #config>input,#assistant #config>select{padding:13px;border:1px solid var(--edge);margin-top:12px}
+#assistant #config p{line-height:1.7}
+#assistant #config small{font-size:12px;text-align:left}
+#assistant #config-error{color:light-dark(#9c402d,#ffc2ae)}
+#assistant #config-error:not(:empty){padding-bottom:12px}
+#assistant #config button{min-height:44px}
+#assistant #config #connect{display:block;width:100%;margin-top:9px;font-size:15px}
+#assistant #capability{font-weight:550;color:var(--green)}

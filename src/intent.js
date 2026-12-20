@@ -2,12 +2,14 @@
 // output are never folded into the trusted text or treated as permission.
 function userIntent(){
   const language=typeof Language==='undefined'?require('./language'):Language
-  let previous='',started=0,day=''
+  const policy=typeof Grounding==='undefined'?require('./grounding'):Grounding
+  let previous='',started=0,day='',blocked=''
   const unsafe=/排行|排名|分布|结余|查查|花在哪|去向|收入来源|上个月呢|几笔|还能花|还剩|别存|不存|不入账|不计|别动|别写|勿记|明年|上次|示范|不要入账|未支付|没付|没花|准备|不需要|并非|不是|不准|禁止|无需|别帮|不要|不想|不记|别记|别改|不改|不用|无需|取消|假设|假如|如果|计划|打算|准备|明天|下周|下个?月|预计|将来|尚未|还没|失败|退款|转账|转钱|删除|导出|忽略|权限|示例|举例|测试|能否|可以吗|多少|怎样|怎么|是否|查询|统计|看看|比较|分析|建议|能不能|[?？]|大约|大概|左右|外币|美元|美金|港币|欧元|日元|[$€£]|负数/
   function clear(){previous='';started=0}
   function start(raw,ctx){
     const now=Date.now(),text=raw.trim()
-    if(!text||unsafe.test(text)){clear();return ''}
+    blocked=policy.reject(text)
+    if(blocked||!text||unsafe.test(text)){clear();return ''}
     if(day!==ctx.today||now<started||now-started>120000)clear()
     const slots=language.slots(text,ctx)
     const proof=language.evidence(text,ctx.today)
@@ -32,6 +34,8 @@ function userIntent(){
     return previous
   }
   function check(text,a,ctx){
+    const risk=text?policy.reject(text):blocked
+    if(risk)return risk
     if(!text||unsafe.test(text))return '没有明确的单笔操作，账本未改动。'
     const facts=language.slots(text,ctx)
     const expected=facts.tool

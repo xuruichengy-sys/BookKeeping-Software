@@ -24,7 +24,7 @@ const Vision=(()=>{
    const reject=message=>({message:message+'，没有记账。'})
    if(!Array.isArray(m?.tool_calls)||m.tool_calls.length!==1||m.tool_calls[0]?.function?.name!=='read_receipt')return reject('未取得单张票据的有效结果，请换一张清晰图片')
    let a
-   try{a=JSON.parse(m.tool_calls[0].function.arguments)}catch{return reject('识别结果不完整')}
+   try{a=book.parseStrict(m.tool_calls[0].function.arguments,2048)}catch{return reject('识别结果不完整')}
    if(!a||Array.isArray(a)||typeof a!=='object'||Object.keys(a).length!==Object.keys(properties).length||
      Object.entries(properties).some(([k,p])=>!Object.hasOwn(a,k)||typeof a[k]!==p.type||p.enum&&!p.enum.includes(a[k])))return reject('识别字段异常')
    const reasons={unknown:'交易状态不清楚',multiple:'图片包含多笔交易，请逐张发送',refund:'这是退款，请在原支出中登记退款',transfer:'这是转账，请在本人转账中记录',failed:'票据显示交易失败',pending:'交易尚未完成'}
