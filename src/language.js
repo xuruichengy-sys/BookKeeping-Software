@@ -50,6 +50,8 @@ const Language=(()=>{
    med:/看病|挂号|买药|医院|药店|门诊|看牙|体检/,bonus:/年终奖|绩效奖/,edu:/买书|课程|学费|培训费/,
    fun:/看电影|电影票|游戏充值|演唱会/,home:/房租|水电|电费|水费|物业|网费|燃气费/
  }
+ // A reused built-in ID may have been renamed to something unrelated.
+ const meanings={food:'餐饮',transit:'交通',shopping:'购物',salary:'工资',part:'兼职',med:'医疗',bonus:'奖金',edu:'学习',fun:'娱乐',home:'居住'}
  const paymentNames={wechat:'微信',alipay:'支付宝',cash:'现金',bank:'银行卡'}
  const editing=/刚才那笔|刚刚那笔|上笔|上一笔|这笔改|说错|记错|不对[,， ]*(?:是|应该|改)|刚才的那笔/
  function slots(raw,ctx){
@@ -57,12 +59,13 @@ const Language=(()=>{
    const kind=/收入|赚了|到账|收了/.test(text)?'income':/支出|消费|花了|买了|付了|支付了/.test(text)?'expense':undefined
    const named=ctx.categories.filter(([k,n])=>text.includes(n)&&(!kind||k===kind))
    const matched=named.filter(([,name])=>!named.some(([,n])=>n!==name&&n.includes(name)))
-   const choices=Object.keys(aliases).filter(k=>aliases[k].test(text)&&ctx.aliases[k]).map(k=>ctx.aliases[k])
+   const choices=Object.keys(aliases).filter(k=>aliases[k].test(text)&&ctx.aliases[k]===meanings[k]).map(k=>ctx.aliases[k])
    const category=matched[0]?.[1]||choices[0]
    const methods=Object.keys(paymentNames).filter(k=>text.includes(paymentNames[k]))
    const note=/备注(?:改成|改为|是|写上|写|为)?[：: ]*(.+)$/.exec(text)?.[1]?.trim()
    const tool=/预算/.test(text)?'budget':editing.test(text)?'edit':'add'
-   return {tool,kind,category,method:methods[0],note,multiple:matched.length>1||!matched.length&&choices.length>1,mixed:methods.length>1}
+   const ambiguous=matched.length===2&&matched[0][1]===matched[1][1]&&!kind
+   return {tool,kind,category,method:methods[0],note,ambiguous,multiple:matched.length>1||!matched.length&&choices.length>1,mixed:methods.length>1}
  }
  function evidence(raw,today){
    const normalized=String(raw).normalize('NFKC').trim()

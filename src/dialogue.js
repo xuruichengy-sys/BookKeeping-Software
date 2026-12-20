@@ -7,7 +7,8 @@ function localDialogue(){
     const text=raw.trim(),proof=language.evidence(text,ctx.today)
     const reply=message=>({tool:'reply',message})
     if(/你好|能做什么|怎么用/.test(text))return reply('可以按你的分类记收支，核对本月或上月数据，也能修改这次会话刚记的那笔。')
-    const {kind,category,method,note,tool,multiple,mixed}=language.slots(text,ctx)
+    const {kind,category,method,note,tool,multiple,mixed,ambiguous}=language.slots(text,ctx)
+    if(ambiguous)return reply('「'+category+'」同时有收入和支出分类。这笔是收入还是支出？')
     if(multiple)return reply('涉及多个分类，请区分收入和支出或分别说明。')
     if(mixed)return reply('请说明实际使用的收付款方式。')
     const date=proof.date

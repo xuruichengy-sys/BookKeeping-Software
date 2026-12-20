@@ -79,18 +79,31 @@ body{margin:0;color:light-dark(#122f28,#edf3ec);background:light-dark(#e9eee7,#0
 #yz-demo .v,#yz-demo .statmoney,#yz-demo .hero .pair strong{overflow-wrap:anywhere}
 #yz-demo .numkeys button{touch-action:manipulation}
 #yz-demo button:focus-visible,#assistant button:focus-visible{outline:3px solid #da9a3c;outline-offset:2px}
-#category-editor{color:#16372a;background:#fff;border:0;border-radius:22px;padding:24px;width:min(330px,90vw);box-sizing:border-box;font:15px system-ui}
-#category-editor::backdrop{background:#0e342970}
-#category-editor h2{margin:0 0 20px;font-size:20px}
-#category-editor input{box-sizing:border-box;width:100%;padding:13px;margin-top:8px;border:1px solid #8eae9d;border-radius:12px;background:#f9fcf9;color:#12392d;font:16px system-ui}
-#category-editor p{color:#a73524;min-height:20px}
-#category-editor div{display:flex;gap:10px}
-#category-editor button{border:none;border-radius:12px;background:#ebf3ef;color:#185340;font:inherit;padding:12px;cursor:pointer;flex:1}
-#category-editor button:last-child{background:#166349;color:white}
+#category-editor{--green:light-dark(#135c4b,#a6edc2);--mint:light-dark(#e1f1e7,#26483c);--bg:light-dark(#f6f7f2,#14211e);--ink:light-dark(#16372a,#e8f5ef);background:light-dark(#fff,#1e302a);color:var(--ink);border:0;border-radius:24px;padding:20px;width:min(400px,95vw);max-height:94dvh;overflow:auto;font:14px system-ui}
+#category-editor::backdrop{background:#0e342970;backdrop-filter:blur(5px)}
+#category-editor h2{margin:0 0 18px;font-size:20px}
+#category-editor input:not([type=radio]),#category-editor select{width:100%;padding:12px;margin-top:8px;border:1px solid #8eae9d80;border-radius:12px;background:var(--bg);color:var(--ink);font:16px system-ui}
+#category-editor .order{display:flex;align-items:center;justify-content:space-between}
+#category-editor select{width:auto;font-size:14px;min-width:45%}
+#category-editor fieldset{border:0;margin:16px 0 8px;padding:0;min-width:0}
+#category-editor legend{padding:0;margin:0 0 8px}
+#category-editor fieldset div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+#category-editor .category-colors{grid-template-columns:repeat(6,minmax(0,1fr))}
+#category-editor fieldset label{position:relative;display:block;cursor:pointer}
+#category-editor fieldset span{height:42px;display:grid;place-items:center;border-radius:12px}
+#category-editor input[type=radio]{appearance:none;position:absolute;margin:0;inset:0;width:100%;height:100%;cursor:pointer;background:transparent;border-radius:12px}
+#category-editor fieldset input:focus-visible+span{outline:2px dashed var(--green)}
+#category-editor fieldset input:checked+span{background:var(--mint);color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
+#category-editor fieldset i{width:27px;height:27px;border-radius:50%;border:1px solid #889f9433}
+#category-editor p{color:light-dark(#a73524,#ffa499);min-height:10px;margin:4px 0}
+#category-editor form>div{display:flex;gap:10px}
+#category-editor button{border:none;border-radius:12px;background:var(--bg);color:var(--green);font:inherit;padding:13px;cursor:pointer;flex:1}
+#category-editor button:last-child{background:var(--green);color:light-dark(white,#10362a);font-weight:600}
 #yz-demo .quads button{overflow-wrap:anywhere;white-space:normal}
 #yz-demo .manage-row{display:flex;align-items:center;gap:10px;padding:10px 0}
 #yz-demo .manage-row strong{flex:1;overflow-wrap:anywhere}
 #yz-demo .manage-row button{flex-shrink:0}
+#yz-demo .manage-row.off strong{color:var(--sub);text-decoration:line-through}
 #assistant{
  --surface:light-dark(#fff,#1e302a);--bg:light-dark(#f6f7f2,#14211e);--ink:light-dark(#162f27,#edf6f1);
  --soft:light-dark(#e7f3eb,#26483c);--edge:light-dark(#e3ebe6,#344841);--muted:light-dark(#536e63,#adc2b9);
@@ -629,6 +642,8 @@ const Language=(()=>{
    med:/看病|挂号|买药|医院|药店|门诊|看牙|体检/,bonus:/年终奖|绩效奖/,edu:/买书|课程|学费|培训费/,
    fun:/看电影|电影票|游戏充值|演唱会/,home:/房租|水电|电费|水费|物业|网费|燃气费/
  }
+ // A reused built-in ID may have been renamed to something unrelated.
+ const meanings={food:'餐饮',transit:'交通',shopping:'购物',salary:'工资',part:'兼职',med:'医疗',bonus:'奖金',edu:'学习',fun:'娱乐',home:'居住'}
  const paymentNames={wechat:'微信',alipay:'支付宝',cash:'现金',bank:'银行卡'}
  const editing=/刚才那笔|刚刚那笔|上笔|上一笔|这笔改|说错|记错|不对[,， ]*(?:是|应该|改)|刚才的那笔/
  function slots(raw,ctx){
@@ -636,12 +651,13 @@ const Language=(()=>{
    const kind=/收入|赚了|到账|收了/.test(text)?'income':/支出|消费|花了|买了|付了|支付了/.test(text)?'expense':undefined
    const named=ctx.categories.filter(([k,n])=>text.includes(n)&&(!kind||k===kind))
    const matched=named.filter(([,name])=>!named.some(([,n])=>n!==name&&n.includes(name)))
-   const choices=Object.keys(aliases).filter(k=>aliases[k].test(text)&&ctx.aliases[k]).map(k=>ctx.aliases[k])
+   const choices=Object.keys(aliases).filter(k=>aliases[k].test(text)&&ctx.aliases[k]===meanings[k]).map(k=>ctx.aliases[k])
    const category=matched[0]?.[1]||choices[0]
    const methods=Object.keys(paymentNames).filter(k=>text.includes(paymentNames[k]))
    const note=/备注(?:改成|改为|是|写上|写|为)?[：: ]*(.+)$/.exec(text)?.[1]?.trim()
    const tool=/预算/.test(text)?'budget':editing.test(text)?'edit':'add'
-   return {tool,kind,category,method:methods[0],note,multiple:matched.length>1||!matched.length&&choices.length>1,mixed:methods.length>1}
+   const ambiguous=matched.length===2&&matched[0][1]===matched[1][1]&&!kind
+   return {tool,kind,category,method:methods[0],note,ambiguous,multiple:matched.length>1||!matched.length&&choices.length>1,mixed:methods.length>1}
  }
  function evidence(raw,today){
    const normalized=String(raw).normalize('NFKC').trim()
@@ -764,14 +780,19 @@ const Insights=(()=>{
 if(typeof module!=='undefined')module.exports=Insights
 
 // Import valid legacy preferences on first launch; subsequent edits use the ledger transaction.
-function categoryManager(seed, read, commit, redraw) {
+function categoryManager(seed, read, commit, redraw, icon) {
   const key='yiyezhang.categories.v2'
   const kinds=['income','expense']
   const valid=name=>typeof name==='string' && /^[\p{L}\p{N} ·_+-]{1,12}$/u.test(name) && !!name.trim()
   const normalize=name=>name.normalize('NFKC').trim().toLowerCase()
+  const icons={bag:'购物袋',work:'铅笔',meal:'餐具',ride:'地铁',house:'居住',health:'医疗',book:'学习',gift:'礼物',play:'电影',salary:'公文包',bonus:'星星',growth:'增长',tag:'标签',more:'更多'}
+  const palette=['#135C4B','#227661','#27709B','#6368AE','#8E4DA3','#AB4466','#BD523C','#AB622B','#877226','#667C43','#657572']
   const dialog=document.createElement('dialog')
   dialog.id='category-editor'
   dialog.innerHTML=`<form><h2></h2><label>分类名称<input maxlength="12" required autocomplete="off" placeholder="如 宠物、稿酬"></label>
+    <fieldset><legend>图标</legend><div class="category-icons"></div></fieldset>
+    <fieldset><legend>颜色</legend><div class="category-colors"></div></fieldset>
+    <label class="order">排列位置<select name="position"></select></label>
     <p role="alert"></p><div><button type="button">取消</button><button>保存分类</button></div></form>`
   document.body.append(dialog)
   const input=dialog.querySelector('input'),error=dialog.querySelector('p')
@@ -796,26 +817,42 @@ function categoryManager(seed, read, commit, redraw) {
     }catch{}
   }
   function edit(kind,id){
-    const base=read(),next=structuredClone(base),list=next.categories
-    const target=list.find(c=>c.id===id)
-    if(!kinds.includes(kind))return
+    const base=read(),target=base.categories.find(c=>c.id===id)
+    if(!kinds.includes(kind)||id&&!target)return
+    const initial=target||custom(kind,'custom'+crypto.randomUUID().replaceAll('-',''),'')
+    const form=dialog.querySelector('form')
     error.textContent=''
     dialog.querySelector('h2').textContent=(target?'编辑':'新增')+(kind==='income'?'收入':'支出')+'分类'
-    input.value=target?.name||''
-    dialog.querySelector('form').onsubmit=e=>{
+    input.value=initial.name
+    const options=(group,choices,current,render)=>choices.map(([value,label])=>
+      '<label title="'+label+'"><input aria-label="'+label+'" type="radio" name="'+group+'" value="'+value+'" '+(current===value?'checked':'')+'><span>'+render(value)+'</span></label>').join('')
+    const colors=palette.includes(initial.color)?palette:[...palette,initial.color]
+    dialog.querySelector('.category-icons').innerHTML=options('symbol',Object.entries(icons),initial.icon,x=>icon(x,20))
+    dialog.querySelector('.category-colors').innerHTML=options('shade',colors.map(c=>[c,'颜色 '+c]),initial.color,c=>'<i style="background:'+c+'"></i>')
+    const order=form.elements.position
+    const siblings=base.categories.filter(c=>c.kind===kind).sort((a,b)=>a.position-b.position)
+    const count=siblings.length+(target?0:1)
+    order.replaceChildren()
+    for(let i=0;i<count;i++)order.add(new Option(i===0?'最前面':i===count-1?'最后面':'第 '+(i+1)+' 位',String(i)))
+    order.value=String(target?siblings.indexOf(target):count-1)
+    form.onsubmit=e=>{
       e.preventDefault()
       const name=input.value.trim()
       if(!valid(name))return error.textContent='请输入 1 到 12 个文字、数字或常用分隔符。'
-      if(list.some(c=>c!==target && c.kind===kind && normalize(c.name)===normalize(name)))return error.textContent='该分类已存在，请检查已停用分类。'
-      const row=target||custom(kind,'custom'+crypto.randomUUID().replaceAll('-',''),name)
-      if(!target)list.push(row)
-      row.name=name
+      if(siblings.some(c=>c!==target&&normalize(c.name)===normalize(name)))return error.textContent='该分类已存在，请检查已停用分类。'
       if(read()!==base)return error.textContent='账本已更新，请重新选择'
+      const next=structuredClone(base)
+      const same=next.categories.filter(c=>c.kind===kind&&c.id!==id).sort((a,b)=>a.position-b.position)
+      const row={...initial,name,icon:form.elements.symbol.value,color:form.elements.shade.value}
+      same.splice(Number(order.value),0,row)
+      same.forEach((c,i)=>c.position=i+1)
+      next.categories=[...same,...next.categories.filter(c=>c.kind!==kind)].sort((a,b)=>a.kind.localeCompare(b.kind)||a.position-b.position)
       try{commit(next)}catch(e){error.textContent=e.message;return}
       dialog.close()
       redraw(true,!target?row:null)
     }
     dialog.showModal()
+    dialog.scrollTop=0
     input.focus()
   }
   function toggle(id){
@@ -1146,7 +1183,8 @@ function localDialogue(){
     const text=raw.trim(),proof=language.evidence(text,ctx.today)
     const reply=message=>({tool:'reply',message})
     if(/你好|能做什么|怎么用/.test(text))return reply('可以按你的分类记收支，核对本月或上月数据，也能修改这次会话刚记的那笔。')
-    const {kind,category,method,note,tool,multiple,mixed}=language.slots(text,ctx)
+    const {kind,category,method,note,tool,multiple,mixed,ambiguous}=language.slots(text,ctx)
+    if(ambiguous)return reply('「'+category+'」同时有收入和支出分类。这笔是收入还是支出？')
     if(multiple)return reply('涉及多个分类，请区分收入和支出或分别说明。')
     if(mixed)return reply('请说明实际使用的收付款方式。')
     const date=proof.date
@@ -1281,12 +1319,12 @@ function userIntent(){
     if(day!==ctx.today||now<started||now-started>120000)clear()
     const slots=language.slots(text,ctx)
     const proof=language.evidence(text,ctx.today)
-    if(proof.error||slots.multiple||slots.mixed){clear();return text}
+    if(proof.error||slots.multiple&&!slots.ambiguous||slots.mixed){clear();return text}
     if(previous){
       const prior=language.slots(previous,ctx)
       const held=language.evidence(previous,ctx.today)
       // Only complete an unfinished request with an actual missing field.
-      const complete=held.amount&&prior.category
+      const complete=held.amount&&prior.category&&!prior.ambiguous
       const supplement=!complete&&slots.tool==='add'&&
         (proof.amount||proof.date||slots.category||slots.method||slots.kind)&&
         !(proof.amount&&slots.category)&&!(held.amount&&proof.amount)&&
@@ -2407,8 +2445,8 @@ function info(){return head('记账与数据说明','',true)+`<div class="stack"
  <h3>换手机怎么带走账本？</h3><p class="dtxt">在「我的」中导出明文 JSON，妥善保管。在新手机上选择恢复备份，核对笔数后替换。备份不含 API Key。</p></div></div>`}
 function categories(){
  return head('分类管理','',true)+'<small>改名同步更新历史账单。停用后保留原有统计。</small>'+['expense','income'].map(k=>
- section(kindName[k],b('newcat:'+k,'＋ 新增'+kindName[k]+'分类','link'))+'<div class="ypanel">'+data.categories.filter(c=>c.kind===k).map(c=>
- '<div class="manage-row">'+symbol(c)+'<strong>'+esc(c.name)+'</strong>'+b('rename:'+c.id,'编辑','link')+b('toggle:'+c.id,c.active?'停用':'启用','link')+'</div>').join('')+'</div>').join('')
+ section(kindName[k],b('newcat:'+k,'＋ 新增'+kindName[k]+'分类','link'))+'<div class="ypanel">'+data.categories.filter(c=>c.kind===k).sort((a,b)=>a.position-b.position).map(c=>
+ '<div class="manage-row'+(c.active?'':' off')+'">'+symbol(c)+'<strong>'+esc(c.name)+'</strong>'+b('rename:'+c.id,'编辑','link')+b('toggle:'+c.id,c.active?'停用':'启用','link')+'</div>').join('')+'</div>').join('')
 }
 const refunds=id=>data.entries.filter(r=>r.originalId===id);
 const available=(id,except)=>item(id).amountFen-refunds(id).filter(r=>r.id!==except).reduce((n,r)=>n+r.amountFen,0);
@@ -2445,7 +2483,7 @@ function entry(){
  </div>
  <div class="ypanel">
  <div class="money"><small>¥</small><input id="yz-money" placeholder="0.00" inputmode="decimal" aria-label="金额，元" value="${esc(f.amt)}" maxlength="11"></div>
- ${isRefund?b('max','退回全部剩余金额','link'):isTransfer?`<div class="stack"><input placeholder="从哪里转出" aria-label="转出账户" id="yz-from" maxlength="20" value="${esc(f.from)}"><input placeholder="转入哪里" aria-label="转入账户" id="yz-to" maxlength="20" value="${esc(f.to)}"><small>仅用于本人账户间转账，不计入收支。</small></div>`:`<div class="quads">${data.categories.filter(c=>c.kind===f.kind&&(c.active||f.editId&&item(f.editId).categoryId===c.id)).map(c=>b('choose:'+c.id,symbol(c)+c.name,'','aria-pressed="'+(f.categoryId===c.id)+'"')).join('')}${b('newcat:'+f.kind,icon('add',23)+'新增分类')}</div>`}
+ ${isRefund?b('max','退回全部剩余金额','link'):isTransfer?`<div class="stack"><input placeholder="从哪里转出" aria-label="转出账户" id="yz-from" maxlength="20" value="${esc(f.from)}"><input placeholder="转入哪里" aria-label="转入账户" id="yz-to" maxlength="20" value="${esc(f.to)}"><small>仅用于本人账户间转账，不计入收支。</small></div>`:`<div class="quads">${data.categories.filter(c=>c.kind===f.kind&&(c.active||f.editId&&item(f.editId).categoryId===c.id)).sort((a,b)=>a.position-b.position).map(c=>b('choose:'+c.id,symbol(c)+esc(c.name),'','aria-pressed="'+(f.categoryId===c.id)+'"')).join('')}${b('newcat:'+f.kind,icon('add',23)+'新增分类')}</div>`}
  </div>
  <div class="yinputs ${isRefund||isTransfer?'solo':''}"><input type="date" id="yz-date" aria-label="日期" min="${isRefund?item(f.originalId).date:'1900-01-01'}" max="${today}" value="${f.date}">
  ${isRefund||isTransfer?'':`<select id="yz-method" aria-label="收付款方式">${Object.entries(methods).map(([v,s])=>`<option value="${v}" ${v===f.method?'selected':''}>${v==='none'?'方式':s}</option>`).join('')}</select>`}
@@ -2601,7 +2639,7 @@ const manager=categoryManager(seed,()=>data,commitBook,(saved,row)=>{
  if(row && state.view==='entry' && form.kind===row.kind)form.categoryId=row.id
  render(true)
  notify(saved?'分类已更新':'保存失败，原分类未变动')
-})
+},icon)
 try{
  data=store.load(seed)
  if(!store.version())manager.restore()

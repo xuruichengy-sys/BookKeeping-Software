@@ -30,7 +30,14 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        vault=new DeviceVault(this);book=new BookFile(this);
+        vault=new DeviceVault(this);
+        book=new BookFile(getNoBackupFilesDir(),raw->{
+            JSONObject envelope=new JSONObject(raw);
+            if(!"yiyezhang".equals(envelope.getJSONObject("book").getString("format")))throw new IOException();
+            Object rev=envelope.get("rev");
+            if(!(rev instanceof Integer||rev instanceof Long))throw new IOException();
+            return ((Number)rev).longValue();
+        },(stage,live)->android.system.Os.rename(stage.getAbsolutePath(),live.getAbsolutePath()));
         web=new WebView(this);
         web.setImportantForAutofill(WebView.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings settings=web.getSettings();

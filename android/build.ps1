@@ -19,6 +19,11 @@ $assets=Join-Path $work 'assets'
 $classes=Join-Path $work 'classes'
 New-Item -ItemType Directory -Path $assets,$classes -Force | Out-Null
 Copy-Item -LiteralPath index.html -Destination $assets
+# Keep host-side test classes out of the APK.
+$tests=Join-Path $work 'tests'
+New-Item -ItemType Directory -Path $tests | Out-Null
+Invoke-AndroidStep "$bin/javac.exe" -encoding UTF-8 -d $tests android/BookFile.java tests/native/BookFileTest.java
+Invoke-AndroidStep "$bin/java.exe" -cp $tests app.yiyezhang.prototype.BookFileTest $tests
 $base=Join-Path $work 'base.apk'
 $ready=Join-Path $work 'aligned.apk'
 [xml]$manifest=Get-Content -LiteralPath android/AndroidManifest.xml -Encoding UTF8 -Raw

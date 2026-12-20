@@ -11,12 +11,12 @@ function userIntent(){
     if(day!==ctx.today||now<started||now-started>120000)clear()
     const slots=language.slots(text,ctx)
     const proof=language.evidence(text,ctx.today)
-    if(proof.error||slots.multiple||slots.mixed){clear();return text}
+    if(proof.error||slots.multiple&&!slots.ambiguous||slots.mixed){clear();return text}
     if(previous){
       const prior=language.slots(previous,ctx)
       const held=language.evidence(previous,ctx.today)
       // Only complete an unfinished request with an actual missing field.
-      const complete=held.amount&&prior.category
+      const complete=held.amount&&prior.category&&!prior.ambiguous
       const supplement=!complete&&slots.tool==='add'&&
         (proof.amount||proof.date||slots.category||slots.method||slots.kind)&&
         !(proof.amount&&slots.category)&&!(held.amount&&proof.amount)&&

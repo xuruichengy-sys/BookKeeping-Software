@@ -575,8 +575,8 @@ function info(){return head('记账与数据说明','',true)+`<div class="stack"
  <h3>换手机怎么带走账本？</h3><p class="dtxt">在「我的」中导出明文 JSON，妥善保管。在新手机上选择恢复备份，核对笔数后替换。备份不含 API Key。</p></div></div>`}
 function categories(){
  return head('分类管理','',true)+'<small>改名同步更新历史账单。停用后保留原有统计。</small>'+['expense','income'].map(k=>
- section(kindName[k],b('newcat:'+k,'＋ 新增'+kindName[k]+'分类','link'))+'<div class="ypanel">'+data.categories.filter(c=>c.kind===k).map(c=>
- '<div class="manage-row">'+symbol(c)+'<strong>'+esc(c.name)+'</strong>'+b('rename:'+c.id,'编辑','link')+b('toggle:'+c.id,c.active?'停用':'启用','link')+'</div>').join('')+'</div>').join('')
+ section(kindName[k],b('newcat:'+k,'＋ 新增'+kindName[k]+'分类','link'))+'<div class="ypanel">'+data.categories.filter(c=>c.kind===k).sort((a,b)=>a.position-b.position).map(c=>
+ '<div class="manage-row'+(c.active?'':' off')+'">'+symbol(c)+'<strong>'+esc(c.name)+'</strong>'+b('rename:'+c.id,'编辑','link')+b('toggle:'+c.id,c.active?'停用':'启用','link')+'</div>').join('')+'</div>').join('')
 }
 const refunds=id=>data.entries.filter(r=>r.originalId===id);
 const available=(id,except)=>item(id).amountFen-refunds(id).filter(r=>r.id!==except).reduce((n,r)=>n+r.amountFen,0);
@@ -613,7 +613,7 @@ function entry(){
  </div>
  <div class="ypanel">
  <div class="money"><small>¥</small><input id="yz-money" placeholder="0.00" inputmode="decimal" aria-label="金额，元" value="${esc(f.amt)}" maxlength="11"></div>
- ${isRefund?b('max','退回全部剩余金额','link'):isTransfer?`<div class="stack"><input placeholder="从哪里转出" aria-label="转出账户" id="yz-from" maxlength="20" value="${esc(f.from)}"><input placeholder="转入哪里" aria-label="转入账户" id="yz-to" maxlength="20" value="${esc(f.to)}"><small>仅用于本人账户间转账，不计入收支。</small></div>`:`<div class="quads">${data.categories.filter(c=>c.kind===f.kind&&(c.active||f.editId&&item(f.editId).categoryId===c.id)).map(c=>b('choose:'+c.id,symbol(c)+c.name,'','aria-pressed="'+(f.categoryId===c.id)+'"')).join('')}${b('newcat:'+f.kind,icon('add',23)+'新增分类')}</div>`}
+ ${isRefund?b('max','退回全部剩余金额','link'):isTransfer?`<div class="stack"><input placeholder="从哪里转出" aria-label="转出账户" id="yz-from" maxlength="20" value="${esc(f.from)}"><input placeholder="转入哪里" aria-label="转入账户" id="yz-to" maxlength="20" value="${esc(f.to)}"><small>仅用于本人账户间转账，不计入收支。</small></div>`:`<div class="quads">${data.categories.filter(c=>c.kind===f.kind&&(c.active||f.editId&&item(f.editId).categoryId===c.id)).sort((a,b)=>a.position-b.position).map(c=>b('choose:'+c.id,symbol(c)+esc(c.name),'','aria-pressed="'+(f.categoryId===c.id)+'"')).join('')}${b('newcat:'+f.kind,icon('add',23)+'新增分类')}</div>`}
  </div>
  <div class="yinputs ${isRefund||isTransfer?'solo':''}"><input type="date" id="yz-date" aria-label="日期" min="${isRefund?item(f.originalId).date:'1900-01-01'}" max="${today}" value="${f.date}">
  ${isRefund||isTransfer?'':`<select id="yz-method" aria-label="收付款方式">${Object.entries(methods).map(([v,s])=>`<option value="${v}" ${v===f.method?'selected':''}>${v==='none'?'方式':s}</option>`).join('')}</select>`}
@@ -769,7 +769,7 @@ const manager=categoryManager(seed,()=>data,commitBook,(saved,row)=>{
  if(row && state.view==='entry' && form.kind===row.kind)form.categoryId=row.id
  render(true)
  notify(saved?'分类已更新':'保存失败，原分类未变动')
-})
+},icon)
 try{
  data=store.load(seed)
  if(!store.version())manager.restore()

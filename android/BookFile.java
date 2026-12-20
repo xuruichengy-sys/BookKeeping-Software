@@ -1,26 +1,31 @@
 package app.yiyezhang.prototype;
 
-import android.content.Context;
-import android.system.Os;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import org.json.JSONObject;
+import java.nio.ByteBuffer;
 
 // One immutable ledger per revision. Publish the complete file with a same-directory rename.
 // The application has a single process, including during Activity recreation.
 final class BookFile {
     private final File live,stage;
     private static final int LIMIT=24*1024*1024;
-    BookFile(Context app) {
-        live=new File(app.getNoBackupFilesDir(),"ledger.v1");
-        stage=new File(app.getNoBackupFilesDir(),"ledger.pending");
+    interface Envelope { long revision(String raw) throws Exception; }
+    interface Publish { void replace(File stage,File live) throws Exception; }
+    private final Envelope envelope;
+    private final Publish publish;
+    BookFile(File directory,Envelope envelope,Publish publish) {
+        if(directory==null)throw new IllegalStateException("Missing private directory");
+        live=new File(directory,"ledger.v1");
+        stage=new File(directory,"ledger.pending");
+        this.envelope=envelope;
+        this.publish=publish;
     }
     private String load() throws IOException {
         if(!live.exists())return "";
         if(live.length()<2||live.length()>LIMIT)throw new IOException();
         byte[] bytes=new byte[(int)live.length()];
         try(DataInputStream in=new DataInputStream(new FileInputStream(live))){in.readFully(bytes);}
-        return new String(bytes,StandardCharsets.UTF_8);
+        return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
     }
     String read() {
         synchronized(BookFile.class){
@@ -31,16 +36,16 @@ final class BookFile {
         synchronized(BookFile.class){
             try{
                 String old=load();
-                long rev=old.isEmpty()?0:new JSONObject(old).getLong("rev");
+                long rev=old.isEmpty()?0:envelope.revision(old);
+                if(rev<0||rev==Long.MAX_VALUE||(!old.isEmpty()&&rev==0))return 0;
                 if(expected!=rev)return 2;
-                JSONObject next=new JSONObject(json);
-                if(next.getLong("rev")!=rev+1||!"yiyezhang".equals(next.getJSONObject("book").getString("format")))return 0;
+                if(envelope.revision(json)!=rev+1)return 0;
                 byte[] payload=json.getBytes(StandardCharsets.UTF_8);
                 if(payload.length>LIMIT)return 0;
                 try(FileOutputStream out=new FileOutputStream(stage)){
                     out.write(payload);out.getFD().sync();
                 }
-                Os.rename(stage.getAbsolutePath(),live.getAbsolutePath());
+                publish.replace(stage,live);
                 return 1;
             }catch(Exception failure){return 0;}
         }
