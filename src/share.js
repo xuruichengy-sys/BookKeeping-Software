@@ -12,6 +12,7 @@ function sharedBill(){
  const owners=/(\d+|[零一两二三四五六七八九十百]+)\s*个?人/
  const stop=/取消|算了|不用|不记|别记|别算|不需要|不要|不想|不是|明天|别写|假如|如果|假设|失败|待付款|未付款|计划|打算|准备|退回|退款|转给|转账|借给|借了|还款|报销|修改|更正|错了|撤|预计|大约|可能|没付|支付中|怎么|怎样|几笔|分析|统计|看看|查询|能不能|吗|[?？]/
  function next(text,ctx,anchor){
+   text=text.trim().normalize('NFKC').replace(/\s+(?=[元块角毛分])/g,'')
    const held=draft
    clear()
    const now=Date.now()

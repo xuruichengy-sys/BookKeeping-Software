@@ -624,7 +624,7 @@ function mine(){
  <div class="ypanel list">${b('categories','分类管理'+icon('right',16),'line yr block')}${b('budget','月预算'+icon('right',16),'line yr block')}
  <label class="line yr">默认收付款方式<select id="yz-default">${Object.entries(methods).map(([key,name])=>'<option value="'+key+'" '+(data.settings.defaultMethod===key?'selected':'')+'>'+name+'</option>').join('')}</select></label></div>
  <div class="ypanel list">${b('backup','导出账本'+icon('right',16),'line yr block')}${b('restore','恢复备份'+icon('right',16),'line yr block')}${b('info','记账与数据说明'+icon('right',16),'line yr block')}</div>
- <small>一页账 0.8 · 账本保存在当前设备。卸载或清除应用数据会移除账本，请定期备份。</small></div>`
+ <small>一页账 0.8.1 · 账本保存在当前设备。卸载或清除应用数据会移除账本，请定期备份。</small></div>`
 }
 function info(){return head('记账与数据说明','',true)+`<div class="stack">
  <div class="ypanel stack"><h3>消费和转账怎么区分？</h3><p class="dtxt">用微信付款买午餐，记一笔餐饮。工资卡转钱到自己零钱，记转账，收支不变。</p>

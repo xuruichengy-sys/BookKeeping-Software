@@ -6,13 +6,14 @@ function batchDialogue(){
  function clear(){draft=null}
  function read(raw,ctx){
    const text=raw.trim(),now=Date.now()
+   const supplement=text.normalize('NFKC').replace(/\s+(?=[元块角毛分])/g,'')
    const held=draft
    clear()
    let parts
    if(held&&held.today===ctx.today&&now>=held.at&&now-held.at<120000&&
-      /^(?:是|花了|用了|付了)?\s*[\d.零一两二三四五六七八九十百千万块元角毛点分]+[。！]?$/.test(text)){
+      /^(?:是|花了|用了|付了)?\s*[\d.零一两二三四五六七八九十百千万块元角毛点分]+[。!]?$/.test(supplement)){
      parts=held.parts.slice()
-     parts[held.pos]+=' '+text
+     parts[held.pos]+=' '+supplement
    }else{
      const start=/^(?:请|麻烦|帮我|给我|请帮我|麻烦帮我)?(?:一起|一起帮我|批量|分开|补|都|再)?记(?:账|一下|下来|下)?(?:这|以下)?([2-8两二三四五六七八]|几|多)?(?:笔)?[：:，,\s]*/.exec(text)
      if(!start)return null

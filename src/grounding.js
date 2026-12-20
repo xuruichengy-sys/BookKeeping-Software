@@ -19,7 +19,7 @@ const Grounding=(()=>{
  const undo=/^(?:请|帮我|请帮我)?(?:撤销|撤回|撤掉|回退)(?:一下)?(?:最后一笔|上(?:一)?笔|上次操作|最近一次操作|刚刚那笔|刚才那笔|刚才的(?:修改|操作|记账)|这笔|本次操作|上一步)?[！!。]?$/
  function correction(text,ctx){
    if(!ctx.last||reject(text)||/[?？]|别改|不要|假设|如果/.test(text))return null
-   const cleaned=text.replace(/^(?:我说错了?|我记错了?|更正一下|刚才那笔|刚刚那笔|上一笔|不对)[，,。 ]*/,'').trim()
+   const cleaned=text.normalize('NFKC').replace(/\s+(?=[元块角毛分])/g,'').replace(/^(?:我说错了?|我记错了?|更正一下|刚才那笔|刚刚那笔|上一笔|不对)[，,。 ]*/,'').trim()
    const pair=/^(?:不是\s*)?([\d.]+)\s*(?:元|块)?[，, ]*(?:而是|应为|是|改为|改成)\s*([\d.]+)(?:块|元)?[。！!]?$/.exec(cleaned)
    if(pair){
      if(Number(pair[1])!==ctx.last.amount)return {message:'你说的原金额和刚才那笔不一致。请先核对明细，未修改。'}
